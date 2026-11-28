@@ -1,7 +1,11 @@
 package com.iamasaw.privacy.core.data.repository
 
 import com.iamasaw.privacy.core.model.ConversationId
+import com.iamasaw.privacy.core.model.UserId
 
 interface OutboxScheduler {
-    fun schedule(conversationId: ConversationId)
+    suspend fun schedule(
+        owner: UserId,
+        conversationId: ConversationId,
+    )
 }

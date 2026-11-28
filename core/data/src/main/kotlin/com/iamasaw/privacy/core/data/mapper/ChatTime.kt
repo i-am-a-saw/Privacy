@@ -16,3 +16,13 @@ internal fun Long.toInstantFromMicros(): Instant =
         Math.floorDiv(this, MICROS_PER_SECOND),
         Math.floorMod(this, MICROS_PER_SECOND) * NANOS_PER_MICRO,
     )
+
+internal fun nextOutgoingMicros(
+    now: Long,
+    previous: Long?
+): Long =
+    if (previous == null) {
+        now
+    } else {
+        maxOf(now, Math.addExact(previous, 1L))
+    }
