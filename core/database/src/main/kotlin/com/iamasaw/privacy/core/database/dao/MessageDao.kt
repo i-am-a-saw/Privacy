@@ -46,4 +46,38 @@ interface MessageDao {
     """,
     )
     suspend fun markConversationRead(conversationId: String): Int
+
+    @Query(
+        """
+    SELECT MAX(local_created_at_micros) FROM messages
+    WHERE conversation_id = :conversationId AND sender_id = :owner
+    """,
+    )
+    suspend fun latestOutgoingMicros(
+        owner: String,
+        conversationId: String,
+    ): Long?
+
+    @Query(
+        """
+            SELECT DISTINCT conversation_id FROM messages
+            WHERE sender_id = :owner AND status = 'PENDING'
+        """,
+    )
+    suspend fun pendingConversationIds(owner: String): List<String>
+
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE sender_id = :owner
+            AND conversation_id = :conversationId
+            AND status = 'PENDING'
+        ORDER BY local_created_at_micros ASC, id ASC
+        LIMIT 2
+    """,
+    )
+    suspend fun nextPending(
+        owner: String,
+        conversationId: String,
+    ): MessageEntity?
 }

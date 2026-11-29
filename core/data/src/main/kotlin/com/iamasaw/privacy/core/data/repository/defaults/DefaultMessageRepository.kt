@@ -9,6 +9,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.mapper.mergeExisting
+import com.iamasaw.privacy.core.data.mapper.nextOutgoingMicros
 import com.iamasaw.privacy.core.data.mapper.runCatchingApp
 import com.iamasaw.privacy.core.data.mapper.toEntity
 import com.iamasaw.privacy.core.data.mapper.toEpochMicros
@@ -92,6 +93,16 @@ class DefaultMessageRepository
                         "Conversation is not cached"
                     }
 
+                    val localTime =
+                        nextOutgoingMicros(
+                            now = clock.now().toEpochMicros(),
+                            previous =
+                                messages.latestOutgoingMicros(
+                                    owner.value,
+                                    conversationId.value,
+                                ),
+                        )
+
                     check(
                         messages.insert(
                             MessageEntity(
@@ -99,7 +110,7 @@ class DefaultMessageRepository
                                 conversationId = conversationId.value,
                                 senderId = owner.value,
                                 text = text,
-                                localCreatedAtMicros = clock.now().toEpochMicros(),
+                                localCreatedAtMicros = localTime,
                             ),
                         ) != -1L,
                     ) {
@@ -109,9 +120,7 @@ class DefaultMessageRepository
 
                 val scheduling =
                     runCatchingApp {
-                        scheduler.ifPresent {
-                            it.schedule(conversationId)
-                        }
+                        scheduler.orElse(null)?.schedule(owner, conversationId)
                     }
 
                 if (scheduling is AppResult.Failure) {
