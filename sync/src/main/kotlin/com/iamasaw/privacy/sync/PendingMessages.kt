@@ -15,16 +15,19 @@ interface PendingMessages {
     suspend fun conversations(owner: UserId): List<ConversationId>
 }
 
-class RoomPendingMessages @Inject constructor(
-    private val messages: MessageDao,
-) : PendingMessages {
-    override suspend fun first(
-        owner: UserId,
-        conversation: ConversationId,
-    ): MessageId? = messages.nextPending(owner.value, conversation.value)?.let {
-        MessageId(it.id)
-    }
+class RoomPendingMessages
+    @Inject
+    constructor(
+        private val messages: MessageDao,
+    ) : PendingMessages {
+        override suspend fun first(
+            owner: UserId,
+            conversation: ConversationId,
+        ): MessageId? =
+            messages.nextPending(owner.value, conversation.value)?.let {
+                MessageId(it.id)
+            }
 
-    override suspend fun conversations(owner: UserId): List<ConversationId> =
-        messages.pendingConversationIds(owner.value).map(::ConversationId)
-}
+        override suspend fun conversations(owner: UserId): List<ConversationId> =
+            messages.pendingConversationIds(owner.value).map(::ConversationId)
+    }

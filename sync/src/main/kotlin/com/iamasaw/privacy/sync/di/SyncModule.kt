@@ -15,17 +15,11 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 abstract class SyncModule {
     @Binds
-    abstract fun bindOutbox(
-        impl: WorkSyncScheduler,
-    ): OutboxScheduler
+    abstract fun bindOutbox(impl: WorkSyncScheduler): OutboxScheduler
 
     @Binds
-    abstract fun bindPendingMessages(
-        impl: RoomPendingMessages,
-    ): PendingMessages
+    abstract fun bindPendingMessages(impl: RoomPendingMessages): PendingMessages
 
     @Binds
-    abstract fun bindSyncSession(
-        impl: DefaultSyncSession,
-    ): SyncSession
+    abstract fun bindSyncSession(impl: DefaultSyncSession): SyncSession
 }

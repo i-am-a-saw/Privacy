@@ -15,34 +15,37 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 
-class RealtimeInboxBridge @Inject constructor (
-    private val connection: RealtimeConnection,
-    private val messages: MessageRepository,
-    private val scheduler: WorkSyncScheduler,
-    private val pending: PendingMessages,
-) {
-    suspend fun run(owner: UserId) {
-        ProcessLifecycleOwner.get().lifecycle
-            .repeatOnLifecycle(Lifecycle.State.STARTED) {
-                connection.events()
-                    .onEach { event ->
-                        if (event == InboxEvent.Connected) {
-                            scheduler.inbox(owner)
+class RealtimeInboxBridge
+    @Inject
+    constructor(
+        private val connection: RealtimeConnection,
+        private val messages: MessageRepository,
+        private val scheduler: WorkSyncScheduler,
+        private val pending: PendingMessages,
+    ) {
+        suspend fun run(owner: UserId) {
+            ProcessLifecycleOwner
+                .get()
+                .lifecycle
+                .repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    connection
+                        .events()
+                        .onEach { event ->
+                            if (event == InboxEvent.Connected) {
+                                scheduler.inbox(owner)
 
-                            pending.conversations(owner).forEach {
-                                scheduler.schedule(owner, it)
+                                pending.conversations(owner).forEach {
+                                    scheduler.schedule(owner, it)
+                                }
+                            }
+                        }.conflate()
+                        .catch {
+                            Log.e("InboxBridge", "Inbox connection stopped", it)
+                        }.collect {
+                            if (messages.syncInbox() is AppResult.Failure) {
+                                scheduler.inbox(owner)
                             }
                         }
-                    }
-                    .conflate()
-                    .catch {
-                        Log.e("InboxBridge", "Inbox connection stopped", it)
-                    }
-                    .collect {
-                        if (messages.syncInbox() is AppResult.Failure) {
-                            scheduler.inbox(owner)
-                        }
-                    }
-            }
+                }
+        }
     }
-}

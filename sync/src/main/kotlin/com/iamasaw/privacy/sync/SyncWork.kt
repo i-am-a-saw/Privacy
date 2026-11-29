@@ -18,17 +18,14 @@ object SyncWork {
 
     private const val BACKOFF_SECONDS = 10L
 
-    fun tag(owner: UserId): String =
-        "sync:${owner.value}"
+    fun tag(owner: UserId): String = "sync:${owner.value}"
 
     fun outboxName(
         owner: UserId,
         conversation: ConversationId,
-    ): String =
-        "outbox:${owner.value}:${conversation.value}"
+    ): String = "outbox:${owner.value}:${conversation.value}"
 
-    fun inboxName(owner: UserId): String =
-        "inbox:${owner.value}"
+    fun inboxName(owner: UserId): String = "inbox:${owner.value}"
 
     fun outbox(
         owner: UserId,
@@ -40,32 +37,29 @@ object SyncWork {
                     OWNER to owner.value,
                     CONVERSATION to conversation.value,
                 ),
-            )
-            .setConstraints(connected())
+            ).setConstraints(connected())
             .setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL,
                 BACKOFF_SECONDS,
                 TimeUnit.SECONDS,
-            )
-            .addTag(tag(owner))
+            ).addTag(tag(owner))
             .build()
 
     fun inbox(owner: UserId): OneTimeWorkRequest =
         OneTimeWorkRequestBuilder<InboxSyncWorker>()
             .setInputData(
                 workDataOf(OWNER to owner.value),
-            )
-            .setConstraints(connected())
+            ).setConstraints(connected())
             .setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL,
                 BACKOFF_SECONDS,
                 TimeUnit.SECONDS,
-            )
-            .addTag(tag(owner))
+            ).addTag(tag(owner))
             .build()
 
     private fun connected(): Constraints =
-        Constraints.Builder()
+        Constraints
+            .Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 }

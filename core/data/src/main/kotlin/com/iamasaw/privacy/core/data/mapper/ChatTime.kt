@@ -19,7 +19,7 @@ internal fun Long.toInstantFromMicros(): Instant =
 
 internal fun nextOutgoingMicros(
     now: Long,
-    previous: Long?
+    previous: Long?,
 ): Long =
     if (previous == null) {
         now

@@ -93,13 +93,15 @@ class DefaultMessageRepository
                         "Conversation is not cached"
                     }
 
-                    val localTime = nextOutgoingMicros(
-                        now = clock.now().toEpochMicros(),
-                        previous = messages.latestOutgoingMicros(
-                            owner.value,
-                            conversationId.value,
+                    val localTime =
+                        nextOutgoingMicros(
+                            now = clock.now().toEpochMicros(),
+                            previous =
+                                messages.latestOutgoingMicros(
+                                    owner.value,
+                                    conversationId.value,
+                                ),
                         )
-                    )
 
                     check(
                         messages.insert(

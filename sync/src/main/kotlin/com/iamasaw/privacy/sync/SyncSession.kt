@@ -13,22 +13,23 @@ interface SyncSession {
     suspend fun isCurrent(owner: UserId): Boolean
 }
 
-class DefaultSyncSession @Inject constructor (
-    private val auth: AuthRepository,
-    private val signOut: SignOutUseCase,
-) : SyncSession {
-    override suspend fun isCurrent(
-        owner: UserId
-    ): Boolean {
-        if (signOut.restoreIfNeeded() is AppResult.Failure) {
-            return false
-        }
+class DefaultSyncSession
+    @Inject
+    constructor(
+        private val auth: AuthRepository,
+        private val signOut: SignOutUseCase,
+    ) : SyncSession {
+        override suspend fun isCurrent(owner: UserId): Boolean {
+            if (signOut.restoreIfNeeded() is AppResult.Failure) {
+                return false
+            }
 
-        val state = auth.sessionState.first {
-            it != SessionState.Loading
-        }
+            val state =
+                auth.sessionState.first {
+                    it != SessionState.Loading
+                }
 
-        return signOut.state.value == SignOutState.IDLE &&
+            return signOut.state.value == SignOutState.IDLE &&
                 (state as? SessionState.SignedIn)?.userId == owner
+        }
     }
-}

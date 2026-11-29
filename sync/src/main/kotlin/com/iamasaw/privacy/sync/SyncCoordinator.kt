@@ -25,66 +25,69 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 
 @Singleton
-class SyncCoordinator @Inject constructor(
-    private val auth: AuthRepository,
-    private val signOut: SignOutUseCase,
-    private val scheduler: WorkSyncScheduler,
-    private val pending: PendingMessages,
-    private val bridge: RealtimeInboxBridge,
-) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+class SyncCoordinator
+    @Inject
+    constructor(
+        private val auth: AuthRepository,
+        private val signOut: SignOutUseCase,
+        private val scheduler: WorkSyncScheduler,
+        private val pending: PendingMessages,
+        private val bridge: RealtimeInboxBridge,
+    ) {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private var started = false
+        private var started = false
 
-    fun start() {
-        if (started) return
-        started = true
+        fun start() {
+            if (started) return
+            started = true
 
-        scope.launch {
-            signOut.restoreIfNeeded()
+            scope.launch {
+                signOut.restoreIfNeeded()
 
-            combine(auth.sessionState, signOut.state) { session, cleanup ->
-                (session as? SessionState.SignedIn)?.userId.takeIf { cleanup == SignOutState.IDLE }
-            }.distinctUntilChanged().collectLatest { owner ->
-                if (owner != null) runAccount(owner)
-            }
-        }
-    }
-
-    private suspend fun runAccount(owner: UserId) {
-        try {
-            flowOf(Unit).onEach {
-                scheduler.inbox(owner)
-
-                pending.conversations(owner).forEach {
-                    scheduler.schedule(owner, it)
-                }
-
-                bridge.run(owner)
-            }.retryWhen { cause, _ ->
-                if (cause is CancellationException) {
-                    return@retryWhen false
-                }
-
-                Log.e(
-                    "SyncCoordinator",
-                    "Synchronization startup failed",
-                    cause,
-                )
-                delay(RECOVERY_RETRY_MILLIS)
-                true
-            }.collect {}
-        } finally {
-            withContext(NonCancellable) {
-                withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS) {
-                    scheduler.cancel(owner)
+                combine(auth.sessionState, signOut.state) { session, cleanup ->
+                    (session as? SessionState.SignedIn)?.userId.takeIf { cleanup == SignOutState.IDLE }
+                }.distinctUntilChanged().collectLatest { owner ->
+                    if (owner != null) runAccount(owner)
                 }
             }
         }
-    }
 
-    private companion object {
-        const val RECOVERY_RETRY_MILLIS = 30_000L
-        const val CLEANUP_TIMEOUT_MILLIS = 5_000L
+        private suspend fun runAccount(owner: UserId) {
+            try {
+                flowOf(Unit)
+                    .onEach {
+                        scheduler.inbox(owner)
+
+                        pending.conversations(owner).forEach {
+                            scheduler.schedule(owner, it)
+                        }
+
+                        bridge.run(owner)
+                    }.retryWhen { cause, _ ->
+                        if (cause is CancellationException) {
+                            return@retryWhen false
+                        }
+
+                        Log.e(
+                            "SyncCoordinator",
+                            "Synchronization startup failed",
+                            cause,
+                        )
+                        delay(RECOVERY_RETRY_MILLIS)
+                        true
+                    }.collect {}
+            } finally {
+                withContext(NonCancellable) {
+                    withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS) {
+                        scheduler.cancel(owner)
+                    }
+                }
+            }
+        }
+
+        private companion object {
+            const val RECOVERY_RETRY_MILLIS = 30_000L
+            const val CLEANUP_TIMEOUT_MILLIS = 5_000L
+        }
     }
-}

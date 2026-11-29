@@ -62,7 +62,7 @@ interface MessageDao {
         """
             SELECT DISTINCT conversation_id FROM messages
             WHERE sender_id = :owner AND status = 'PENDING'
-        """
+        """,
     )
     suspend fun pendingConversationIds(owner: String): List<String>
 
@@ -74,7 +74,7 @@ interface MessageDao {
             AND status = 'PENDING'
         ORDER BY local_created_at_micros ASC, id ASC
         LIMIT 2
-    """
+    """,
     )
     suspend fun nextPending(
         owner: String,
