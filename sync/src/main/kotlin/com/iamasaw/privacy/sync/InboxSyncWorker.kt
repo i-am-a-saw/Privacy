@@ -26,7 +26,7 @@ class InboxSyncWorker @AssistedInject constructor(
 
             else -> when (messages.syncInbox()) {
                 is AppResult.Success -> Result.success()
-                is AppResult.Failure -> Result.failure()
+                is AppResult.Failure -> Result.retry()
             }
         }
     }
