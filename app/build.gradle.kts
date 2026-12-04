@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:contacts"))
     implementation(project(":feature:chatlist"))
+    implementation(project(":feature:chat"))
     implementation(project(":sync"))
 
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
