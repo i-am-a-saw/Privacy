@@ -27,7 +27,7 @@ import java.time.Instant
 fun ChatListRoute(
     onOpenConversation: (ConversationId) -> Unit,
     onManageContacts: () -> Unit,
-    viewModel: ChatListViewModel = hiltViewModel()
+    viewModel: ChatListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
@@ -67,9 +67,12 @@ fun ChatListScreen(
     onManageContacts: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    Column(modifier = Modifier
-        .fillMaxSize()
-        .padding(16.dp)) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+    ) {
         Text(
             stringResource(R.string.chatlist_title),
             style = MaterialTheme.typography.headlineMedium,

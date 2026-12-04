@@ -38,11 +38,11 @@ internal fun ContactPickerDialog(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(max = 480.dp)
-                        .padding(16.dp)
+                        .padding(16.dp),
             ) {
                 Text(
                     stringResource(R.string.chatlist_picker_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
                 )
 
                 when {
@@ -65,11 +65,12 @@ internal fun ContactPickerDialog(
                         LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                             items(state.contacts, key = { it.id.value }) { user ->
                                 ListItem(
-                                    modifier = Modifier.clickable(
-                                        enabled = state.startingUserId == null,
-                                    ) {
-                                        onSelect(user.id)
-                                    },
+                                    modifier =
+                                        Modifier.clickable(
+                                            enabled = state.startingUserId == null,
+                                        ) {
+                                            onSelect(user.id)
+                                        },
                                     headlineContent = { Text(user.displayName) },
                                     supportingContent = { Text("@${user.username}") },
                                     leadingContent = { Avatar(user.displayName) },

@@ -43,14 +43,14 @@ internal fun ConversationRow(
                 conversation.lastMessagePreview
                     ?: stringResource(R.string.chatlist_no_messages),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         },
         leadingContent = { Avatar(conversation.peer.displayName) },
         trailingContent = {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 conversation.lastMessageAt?.let { timestamp ->
                     val age = now.toEpochMilli() - timestamp.toEpochMilli()
@@ -63,7 +63,7 @@ internal fun ConversationRow(
                                     timestamp.toEpochMilli(),
                                     now.toEpochMilli(),
                                     DateUtils.MINUTE_IN_MILLIS,
-                                    DateUtils.FORMAT_ABBREV_RELATIVE
+                                    DateUtils.FORMAT_ABBREV_RELATIVE,
                                 ).toString()
                         }
                     Text(label, style = MaterialTheme.typography.labelSmall)
@@ -80,18 +80,18 @@ internal fun ConversationRow(
                         modifier =
                             Modifier.clearAndSetSemantics {
                                 contentDescription = description
-                            }
+                            },
                     ) {
                         Text(
                             if (conversation.unreadCount > MAX_UNREAD_COUNT) {
                                 stringResource(R.string.chatlist_many_unread)
                             } else {
                                 conversation.unreadCount.toString()
-                            }
+                            },
                         )
                     }
                 }
             }
-        }
+        },
     )
 }
