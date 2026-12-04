@@ -18,4 +18,11 @@ interface MessageRepository {
     suspend fun sendPending(messageId: MessageId): SendPendingResult
 
     suspend fun syncInbox(): AppResult<Unit>
+
+    suspend fun retryOutgoing(
+        conversationId: ConversationId,
+        messageId: MessageId,
+    ): AppResult<Unit>
+
+    suspend fun markConversationRead(conversationId: ConversationId): AppResult<Unit>
 }
