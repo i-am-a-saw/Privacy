@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">Chat</string>
+    <string name="chat_back">Back</string>
+    <string name="chat_unavailable">Could not open this conversation.</string>
+    <string name="chat_empty">Send your first message.</string>
+    <string name="chat_history_retry">Could not load messages. Retry</string>
+    <string name="chat_send_error">Could not save your message. Try Send again.</string>
+    <string name="chat_retry_error">Could not retry this message. Tap it again.</string>
+    <string name="chat_read_error">Could not clear the unread count.</string>
+    <string name="chat_dismiss">Dismiss</string>
+    <string name="chat_retry_read">Retry</string>
+</resources>

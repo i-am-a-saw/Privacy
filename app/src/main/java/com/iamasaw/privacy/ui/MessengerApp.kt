@@ -11,6 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -23,6 +26,8 @@ import com.iamasaw.privacy.core.designsystem.component.LoadingIndicator
 import com.iamasaw.privacy.core.navigation.AppNavKey
 import com.iamasaw.privacy.feature.auth.CodeEntryRoute
 import com.iamasaw.privacy.feature.auth.PhoneEntryRoute
+import com.iamasaw.privacy.feature.chat.navigation.chatEntries
+import com.iamasaw.privacy.feature.chatlist.navigation.chatListEntries
 import com.iamasaw.privacy.feature.contacts.AddContactRoute
 import com.iamasaw.privacy.feature.contacts.ContactsListRoute
 import com.iamasaw.privacy.feature.contacts.MyQrRoute
@@ -39,13 +44,7 @@ fun MessengerApp(
     ) -> Unit = { onCodeRequested ->
         PhoneEntryRoute(onCodeRequested = onCodeRequested)
     },
-    homeContent: @Composable (onNavigate: (AppNavKey) -> Unit) -> Unit = { navigate ->
-        ContactsListRoute(
-            onAddContact = { navigate(AppNavKey.AddContact()) },
-            onMyQr = { navigate(AppNavKey.MyQr) },
-            onScanQr = { navigate(AppNavKey.ScanQr) },
-        )
-    },
+    homeContent: (@Composable (onNavigate: (AppNavKey) -> Unit) -> Unit)? = null,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -100,7 +99,7 @@ private fun GateNavHost(
     startDestination: AppNavKey,
     phoneEntryContent: @Composable ((String, Long) -> Unit) -> Unit,
     onProfileCreated: () -> Unit,
-    homeContent: @Composable (onNavigate: (AppNavKey) -> Unit) -> Unit,
+    homeContent: (@Composable (onNavigate: (AppNavKey) -> Unit) -> Unit)?,
 ) {
     val backStack = rememberNavBackStack(startDestination)
 
@@ -135,11 +134,12 @@ private fun GateNavHost(
                 entry<AppNavKey.ProfileSetup> {
                     ProfileSetupRoute(onProfileCreated = onProfileCreated)
                 }
-                entry<AppNavKey.Home> {
-                    homeContent { destination ->
-                        if (backStack.lastOrNull() == AppNavKey.Home) {
-                            backStack.add(destination)
-                        }
+
+                homeEntries(backStack, homeContent)
+
+                chatEntries { destination ->
+                    if (backStack.lastOrNull() == destination) {
+                        backStack.removeAt(backStack.lastIndex)
                     }
                 }
                 entry<AppNavKey.AddContact> { destination ->
@@ -169,4 +169,40 @@ private fun GateNavHost(
                 }
             },
     )
+}
+
+private fun EntryProviderScope<NavKey>.homeEntries(
+    backStack: NavBackStack<NavKey>,
+    homeContent: (@Composable (onNavigate: (AppNavKey) -> Unit) -> Unit)?,
+) {
+    val navigate: (AppNavKey) -> Unit = { destination ->
+        if (backStack.lastOrNull() == AppNavKey.Home) {
+            backStack.add(destination)
+        }
+    }
+
+    if (homeContent == null) {
+        chatListEntries(
+            onOpenConversation = { navigate(AppNavKey.ChatKey(it.value)) },
+            onManageContacts = { navigate(AppNavKey.Contacts) },
+        )
+    } else {
+        entry<AppNavKey.Home> {
+            homeContent(navigate)
+        }
+    }
+
+    entry<AppNavKey.Contacts> {
+        val fromContacts: (AppNavKey) -> Unit = { destination ->
+            if (backStack.lastOrNull() == AppNavKey.Contacts) {
+                backStack.add(destination)
+            }
+        }
+
+        ContactsListRoute(
+            onAddContact = { fromContacts(AppNavKey.AddContact()) },
+            onMyQr = { fromContacts(AppNavKey.MyQr) },
+            onScanQr = { fromContacts(AppNavKey.ScanQr) },
+        )
+    }
 }

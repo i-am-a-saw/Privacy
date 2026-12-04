@@ -8,6 +8,14 @@ sealed interface AppNavKey : NavKey {
     data object Home : AppNavKey
 
     @Serializable
+    data object Contacts : AppNavKey
+
+    @Serializable
+    data class ChatKey(
+        val conversationId: String,
+    ) : AppNavKey
+
+    @Serializable
     data object PhoneEntry : AppNavKey
 
     @Serializable

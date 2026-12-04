@@ -118,17 +118,7 @@ class DefaultMessageRepository
                     }
                 }
 
-                val scheduling =
-                    runCatchingApp {
-                        scheduler.orElse(null)?.schedule(owner, conversationId)
-                    }
-
-                if (scheduling is AppResult.Failure) {
-                    Log.w(
-                        "MessageRepository",
-                        "Message saved; outbox scheduling needs retry",
-                    )
-                }
+                scheduleOutbox(owner, conversationId)
 
                 id
             }
@@ -275,6 +265,61 @@ class DefaultMessageRepository
                 rows.forEach {
                     conversationDao.upsert(it)
                 }
+            }
+        }
+
+        override suspend fun retryOutgoing(
+            conversationId: ConversationId,
+            messageId: MessageId,
+        ): AppResult<Unit> =
+            runCatchingApp {
+                val owner = currentUser.requireId()
+
+                val changed =
+                    database.chatTransaction {
+                        currentUser.check(owner)
+
+                        val row = checkNotNull(messages.getById(messageId.value))
+                        require(row.senderId == owner.value)
+                        require(row.conversationId == conversationId.value)
+
+                        if (row.status != MessageStatus.FAILED.name) {
+                            return@chatTransaction false
+                        }
+
+                        messages.upsert(row.copy(status = MessageStatus.PENDING.name))
+                        true
+                    }
+
+                if (changed) scheduleOutbox(owner, conversationId)
+                Unit
+            }
+
+        override suspend fun markConversationRead(conversationId: ConversationId): AppResult<Unit> =
+            runCatchingApp {
+                val owner = currentUser.requireId()
+
+                database.chatTransaction {
+                    currentUser.check(owner)
+                    checkNotNull(conversationDao.getById(conversationId.value))
+                    messages.markConversationRead(conversationId.value)
+                }
+            }
+
+        private suspend fun scheduleOutbox(
+            owner: UserId,
+            conversationId: ConversationId,
+        ) {
+            val scheduling =
+                runCatchingApp {
+                    scheduler.orElse(null)?.schedule(owner, conversationId)
+                }
+
+            if (scheduling is AppResult.Failure) {
+                Log.w(
+                    "MessageRepository",
+                    "Message saved; outbox scheduling needs retry",
+                )
             }
         }
 
