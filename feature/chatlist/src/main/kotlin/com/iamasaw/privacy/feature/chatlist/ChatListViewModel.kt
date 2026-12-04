@@ -67,7 +67,7 @@ class ChatListViewModel
                             )
                         }
                     }.catch {
-                        mutableUiState.update { it.copy(loading = false, failed = false) }
+                        mutableUiState.update { it.copy(loading = false, failed = true) }
                     }.launchIn(viewModelScope)
         }
 
@@ -78,7 +78,7 @@ class ChatListViewModel
         }
 
         fun retryContacts() {
-            if (uiState.value.picker != null) return
+            if (uiState.value.picker == null) return
             contactObservation?.cancel()
             updatePicker { it.copy(loading = true, failed = false) }
             contactObservation =
