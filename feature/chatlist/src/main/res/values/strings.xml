@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chatlist_title">Chats</string>
+    <string name="chatlist_new">New chat</string>
+    <string name="chatlist_contacts">Manage contacts</string>
+    <string name="chatlist_empty">Your conversations will appear here.</string>
+    <string name="chatlist_error">Could not load conversations.</string>
+    <string name="chatlist_no_messages">No messages yet</string>
+    <string name="chatlist_now">Now</string>
+    <string name="chatlist_many_unread">99+</string>
+    <string name="chatlist_picker_title">Choose a contact</string>
+    <string name="chatlist_picker_empty">Add a contact before starting a chat.</string>
+    <string name="chatlist_picker_error">Could not load contacts.</string>
+    <string name="chatlist_starting">Opening conversation…</string>
+    <string name="chatlist_start_offline">Connect to the internet to start this conversation.</string>
+    <string name="chatlist_start_error">Could not start this conversation. Select the contact to retry.</string>
+    <string name="chatlist_close">Close</string>
+
+    <plurals name="chatlist_unread">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+</resources>
