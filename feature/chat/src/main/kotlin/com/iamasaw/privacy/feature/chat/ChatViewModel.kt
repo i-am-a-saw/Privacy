@@ -1,0 +1,162 @@
+package com.iamasaw.privacy.feature.chat
+
+import android.util.Log.v
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.cachedIn
+import com.iamasaw.privacy.core.common.result.AppResult
+import com.iamasaw.privacy.core.data.repository.AuthRepository
+import com.iamasaw.privacy.core.data.repository.ConversationRepository
+import com.iamasaw.privacy.core.data.repository.MessageRepository
+import com.iamasaw.privacy.core.domain.SendMessageUseCase
+import com.iamasaw.privacy.core.model.ConversationId
+import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.SessionState
+import com.iamasaw.privacy.core.navigation.AppNavKey.ChatKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private const val DRAFT_KEY = "draft"
+
+@HiltViewModel(assistedFactory = ChatViewModel.Factory::class)
+@Suppress("LongParameterList")
+class ChatViewModel @AssistedInject constructor(
+    private val repository: MessageRepository,
+    private val conversations: ConversationRepository,
+    private val auth: AuthRepository,
+    private val sendMessage: SendMessageUseCase,
+    private val savedStateHandle: SavedStateHandle,
+    @Assisted val key: ChatKey,
+) : ViewModel() {
+    private val conversationId = ConversationId(key.conversationId)
+    
+    private val mutableUiState = 
+        MutableStateFlow(
+            ChatUiState(draft = savedStateHandle[DRAFT_KEY] ?: "")
+        )
+    
+    val uiState = mutableUiState.asStateFlow()
+    val messages = repository.observeMessages(conversationId).cachedIn(viewModelScope)
+    
+    private var metadataJob: Job? = null
+    
+    init {
+        loadMetadata()
+    }
+    
+    fun onAction(action: ChatAction) {
+        when (action) {
+            is ChatAction.DraftChanged -> setDraft(action.text)
+            ChatAction.Send -> send()
+            is ChatAction.RetryMessage -> retryMessage(action.id)
+            ChatAction.MarkRead -> markRead()
+            ChatAction.RetryLoading -> loadMetadata()
+            ChatAction.DismissError -> {
+                mutableUiState.update { it.copy(error = null) }
+            }
+        }
+    }
+
+    private fun loadMetadata() {
+        metadataJob?.cancel()
+        mutableUiState.update { it.copy(loading = true, error = null) }
+
+        metadataJob =
+            combine(conversations.observeAll(), auth.sessionState) { rows, session ->
+                rows.firstOrNull { it.id == conversationId } to
+                        (session as? SessionState.SignedIn)?.userId
+            }.onEach { (conversation, owner) ->
+                mutableUiState.update {
+                    it.copy(
+                        conversation = conversation,
+                        ownerId = owner,
+                        loading = false,
+                    )
+                }
+            }.catch {
+                mutableUiState.update { it.copy(loading = false, error = ChatError.LOAD) }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun setDraft(text: String) {
+        savedStateHandle[DRAFT_KEY] = text
+        mutableUiState.update { it.copy(draft = text) }
+    }
+
+    private fun send() {
+        val state = uiState.value
+        if (state.ownerId == null || state.conversation == null) return
+        if (state.saving || state.draft.isBlank()) return
+
+        val text = state.draft
+        mutableUiState.update { it.copy(saving = true, error = null) }
+
+        viewModelScope.launch {
+            when (sendMessage(conversationId, text)) {
+                is AppResult.Success -> {
+                    if (uiState.value.draft == text) setDraft("")
+                    mutableUiState.update { it.copy(saving = false) }
+                }
+                is AppResult.Failure -> {
+                    mutableUiState.update { it.copy(
+                        saving = false, error = ChatError.SEND
+                    ) }
+                }
+            }
+        }
+    }
+
+    private fun retryMessage(id: MessageId) {
+        val state = uiState.value
+        if (state.ownerId == null || id in state.retrying) return
+
+        mutableUiState.update { it.copy(
+            retrying = it.retrying + id, error = null
+        ) }
+
+        viewModelScope.launch {
+            val result = repository.retryOutgoing(conversationId, id)
+
+            mutableUiState.update { it.copy(
+                retrying = it.retrying - id,
+                error =
+                    if (result is AppResult.Failure) {
+                        ChatError.RETRY
+                    } else {
+                        it.error
+                    },
+            ) }
+        }
+    }
+
+    private fun markRead() {
+        viewModelScope.launch {
+            val result = repository.markConversationRead(conversationId)
+
+            mutableUiState.update { it.copy(
+                error = when {
+                    result is AppResult.Failure -> ChatError.READ
+                    it.error == ChatError.READ -> null
+                    else -> it.error
+                },
+            ) }
+        }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(key: ChatKey): ChatViewModel
+    }
+}

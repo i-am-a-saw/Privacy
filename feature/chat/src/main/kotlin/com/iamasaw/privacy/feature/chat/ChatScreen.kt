@@ -1,0 +1,121 @@
+package com.iamasaw.privacy.feature.chat
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.paging.compose.LazyPagingItems
+import com.iamasaw.privacy.core.designsystem.component.ErrorState
+import com.iamasaw.privacy.core.designsystem.component.LoadingIndicator
+import com.iamasaw.privacy.core.model.Message
+import com.iamasaw.privacy.core.ui.ComposerBar
+import com.iamasaw.privacy.feature.chat.components.ChatMessageList
+
+@Composable
+fun ChatScreen(
+    state: ChatUiState,
+    messages: LazyPagingItems<Message>,
+    onAction: (ChatAction) -> Unit,
+    onBack: () -> Unit,
+    onRetryLoading: () -> Unit,
+) {
+    Column(modifier = Modifier
+        .fillMaxSize()
+        .imePadding()) {
+        Row(modifier = Modifier.padding(8.dp)) {
+            TextButton(onClick = onBack) {
+                Text(stringResource(R.string.chat_back))
+            }
+            Text(
+                state.conversation?.peer?.displayName
+                    ?: stringResource(R.string.chat_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(8.dp)
+            )
+        }
+
+        when {
+            state.loading -> {
+                LoadingIndicator(Modifier
+                    .weight(1f)
+                    .fillMaxSize())
+            }
+
+            state.conversation == null || state.ownerId == null -> {
+                ErrorState(
+                    message = stringResource(R.string.chat_unavailable),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                    onRetry = onRetryLoading,
+                )
+            }
+
+            else -> {
+                ChatMessageList(
+                    messages = messages,
+                    ownerId = state.ownerId,
+                    retrying = state.retrying,
+                    onRetryMessage = { onAction(ChatAction.RetryMessage(it)) },
+                    modifier = Modifier.weight(1f),
+                )
+
+                state.error?.let { error ->
+                    ChatErrorBanner(error, onAction, onRetryLoading)
+                }
+
+                ComposerBar(
+                    text = state.draft,
+                    onTextChange = { onAction(ChatAction.DraftChanged(it)) },
+                    onSend = { onAction(ChatAction.Send) },
+                    enabled = !state.saving,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatErrorBanner(
+    error: ChatError,
+    onAction: (ChatAction) -> Unit,
+    onRetryLoading: () -> Unit,
+) {
+    val message =
+        when (error) {
+            ChatError.LOAD -> R.string.chat_unavailable
+            ChatError.SEND -> R.string.chat_send_error
+            ChatError.RETRY -> R.string.chat_retry_error
+            ChatError.READ -> R.string.chat_read_error
+        }
+    val buttonLabel =
+        when (error) {
+            ChatError.LOAD, ChatError.READ -> R.string.chat_retry_read
+            else -> R.string.chat_dismiss
+        }
+
+    Row(modifier = Modifier.padding(horizontal = 8.dp)) {
+        Text(
+            stringResource(message),
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.error,
+        )
+        TextButton(onClick = {
+            when (error) {
+                ChatError.LOAD -> onRetryLoading()
+                ChatError.READ -> onAction(ChatAction.MarkRead)
+                else -> onAction(ChatAction.DismissError)
+            }
+        }) {
+            Text(stringResource(buttonLabel))
+        }
+    }
+}
