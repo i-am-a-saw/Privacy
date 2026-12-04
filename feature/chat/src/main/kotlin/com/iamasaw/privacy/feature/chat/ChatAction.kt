@@ -4,7 +4,7 @@ import com.iamasaw.privacy.core.model.MessageId
 
 sealed interface ChatAction {
     data class DraftChanged(
-        val text: String
+        val text: String,
     ) : ChatAction
 
     data object Send : ChatAction

@@ -27,9 +27,12 @@ fun ChatScreen(
     onBack: () -> Unit,
     onRetryLoading: () -> Unit,
 ) {
-    Column(modifier = Modifier
-        .fillMaxSize()
-        .imePadding()) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .imePadding(),
+    ) {
         Row(modifier = Modifier.padding(8.dp)) {
             TextButton(onClick = onBack) {
                 Text(stringResource(R.string.chat_back))
@@ -38,23 +41,26 @@ fun ChatScreen(
                 state.conversation?.peer?.displayName
                     ?: stringResource(R.string.chat_title),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(8.dp)
+                modifier = Modifier.padding(8.dp),
             )
         }
 
         when {
             state.loading -> {
-                LoadingIndicator(Modifier
-                    .weight(1f)
-                    .fillMaxSize())
+                LoadingIndicator(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                )
             }
 
             state.conversation == null || state.ownerId == null -> {
                 ErrorState(
                     message = stringResource(R.string.chat_unavailable),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize(),
                     onRetry = onRetryLoading,
                 )
             }

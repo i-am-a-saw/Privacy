@@ -57,9 +57,8 @@ internal class WorkerFixtures {
                 messageId: MessageId,
             ): AppResult<Unit> = error("Retry is not used by these worker tests")
 
-            override suspend fun markConversationRead(
-                conversationId: ConversationId,
-            ): AppResult<Unit> = error("Mark-read is not used by these worker tests")
+            override suspend fun markConversationRead(conversationId: ConversationId): AppResult<Unit> =
+                error("Mark-read is not used by these worker tests")
 
             override suspend fun sendPending(messageId: MessageId): SendPendingResult {
                 attempts += messageId

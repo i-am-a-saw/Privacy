@@ -19,13 +19,16 @@ fun ChatRoute(
     viewModel: ChatViewModel =
         hiltViewModel<ChatViewModel, ChatViewModel.Factory>(
             key = key.conversationId,
-            creationCallback = { factory -> factory.create(key) }
-        )
+            creationCallback = { factory -> factory.create(key) },
+        ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val messages = viewModel.messages.collectAsLazyPagingItems()
     val owner = LocalLifecycleOwner.current
-    val newestId = messages.itemSnapshotList.items.firstOrNull()?.id
+    val newestId =
+        messages.itemSnapshotList.items
+            .firstOrNull()
+            ?.id
 
     LaunchedEffect(viewModel, owner, state.conversation?.unreadCount, newestId) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -41,6 +44,6 @@ fun ChatRoute(
         onRetryLoading = {
             viewModel.onAction(ChatAction.RetryLoading)
             messages.retry()
-        }
+        },
     )
 }

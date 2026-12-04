@@ -66,7 +66,7 @@ internal fun ChatMessageList(
                 older = older,
                 ownerId = ownerId,
                 retrying = message.id in retrying,
-                onRetry = { onRetryMessage(message.id) }
+                onRetry = { onRetryMessage(message.id) },
             )
         }
 
@@ -96,7 +96,10 @@ private fun EmptyHistory(
     onRetry: () -> Unit,
 ) {
     when (state) {
-        is LoadState.Loading -> LoadingIndicator(modifier.fillMaxSize())
+        is LoadState.Loading -> {
+            LoadingIndicator(modifier.fillMaxSize())
+        }
+
         is LoadState.Error -> {
             ErrorState(
                 stringResource(R.string.chat_history_retry),
@@ -105,6 +108,8 @@ private fun EmptyHistory(
             )
         }
 
-        else -> Text(stringResource(R.string.chat_empty), modifier)
+        else -> {
+            Text(stringResource(R.string.chat_empty), modifier)
+        }
     }
 }
