@@ -44,44 +44,66 @@ class SyncCoordinator
 
             scope.launch {
                 signOut.restoreIfNeeded()
+                var previousOwner: UserId? = null
 
                 combine(auth.sessionState, signOut.state) { session, cleanup ->
-                    (session as? SessionState.SignedIn)?.userId.takeIf { cleanup == SignOutState.IDLE }
-                }.distinctUntilChanged().collectLatest { owner ->
-                    if (owner != null) runAccount(owner)
+                    when (cleanup) {
+                        SignOutState.CHECKING -> SessionState.Loading
+                        SignOutState.IDLE -> session
+                        SignOutState.RUNNING, SignOutState.FAILED -> SessionState.SignedOut
+                    }
+                }.distinctUntilChanged().collectLatest { session ->
+                    when (session) {
+                        SessionState.Loading -> {
+                            Unit
+                        }
+
+                        SessionState.SignedOut -> {
+                            previousOwner?.let { cancelAccountWork(it) }
+                            previousOwner = null
+                        }
+
+                        is SessionState.SignedIn -> {
+                            if (previousOwner != session.userId) {
+                                previousOwner?.let { cancelAccountWork(it) }
+                            }
+                            previousOwner = session.userId
+                            runAccount(session.userId)
+                        }
+                    }
                 }
             }
         }
 
         private suspend fun runAccount(owner: UserId) {
-            try {
-                flowOf(Unit)
-                    .onEach {
-                        scheduler.inbox(owner)
+            flowOf(Unit)
+                .onEach {
+                    scheduler.inbox(owner)
 
-                        pending.conversations(owner).forEach {
-                            scheduler.schedule(owner, it)
-                        }
-
-                        bridge.run(owner)
-                    }.retryWhen { cause, _ ->
-                        if (cause is CancellationException) {
-                            return@retryWhen false
-                        }
-
-                        Log.e(
-                            "SyncCoordinator",
-                            "Synchronization startup failed",
-                            cause,
-                        )
-                        delay(RECOVERY_RETRY_MILLIS)
-                        true
-                    }.collect {}
-            } finally {
-                withContext(NonCancellable) {
-                    withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS) {
-                        scheduler.cancel(owner)
+                    pending.conversations(owner).forEach {
+                        scheduler.schedule(owner, it)
                     }
+
+                    bridge.run(owner)
+                }.retryWhen { cause, _ ->
+                    if (cause is CancellationException) {
+                        return@retryWhen false
+                    }
+
+                    Log.e(
+                        "SyncCoordinator",
+                        "Synchronization startup failed",
+                        cause,
+                    )
+                    delay(RECOVERY_RETRY_MILLIS)
+                    true
+                }.collect {}
+        }
+
+        private suspend fun cancelAccountWork(owner: UserId) {
+            withContext(NonCancellable) {
+                withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS) {
+                    scheduler.cancel(owner)
                 }
             }
         }

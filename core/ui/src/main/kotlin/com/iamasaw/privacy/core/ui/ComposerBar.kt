@@ -28,8 +28,9 @@ fun ComposerBar(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sendEnabled: Boolean = true,
 ) {
-    val canSend = enabled && text.isNotBlank()
+    val canSend = enabled && sendEnabled && text.isNotBlank()
 
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         Row(

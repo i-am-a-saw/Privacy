@@ -45,6 +45,10 @@ gradlePlugin {
             id = libs.plugins.messenger.jvm.library.get().pluginId
             implementationClass = "JvmLibraryConventionPlugin"
         }
+        register("productFlavors") {
+            id = libs.plugins.messenger.product.flavors.get().pluginId
+            implementationClass = "ProductFlavorsConventionPlugin"
+        }
         register("hilt") {
             id = libs.plugins.messenger.hilt.get().pluginId
             implementationClass = "HiltConventionPlugin"

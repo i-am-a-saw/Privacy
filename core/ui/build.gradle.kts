@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.foundation)
+    androidTestImplementation(libs.androidx.espresso.core)
 
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

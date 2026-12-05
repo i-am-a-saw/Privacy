@@ -1,17 +1,11 @@
 plugins {
     alias(libs.plugins.messenger.android.library)
     alias(libs.plugins.messenger.hilt)
+    alias(libs.plugins.messenger.product.flavors)
 }
 
 android {
     namespace = "com.iamasaw.privacy.core.data"
-
-    flavorDimensions += "environment"
-    productFlavors {
-        create("local") { dimension = "environment" }
-        create("demo") { dimension = "environment" }
-        create("dev") { dimension = "environment" }
-    }
 
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

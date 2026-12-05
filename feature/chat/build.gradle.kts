@@ -2,17 +2,11 @@ plugins {
     alias(libs.plugins.messenger.android.library)
     alias(libs.plugins.messenger.android.compose)
     alias(libs.plugins.messenger.hilt)
+    alias(libs.plugins.messenger.product.flavors)
 }
 
 android {
     namespace = "com.iamasaw.privacy.feature.chat"
-
-    flavorDimensions += "environment"
-    productFlavors {
-        create("local") { dimension = "environment" }
-        create("dev") { dimension = "environment" }
-        create("demo") { dimension = "environment" }
-    }
 }
 
 dependencies {
