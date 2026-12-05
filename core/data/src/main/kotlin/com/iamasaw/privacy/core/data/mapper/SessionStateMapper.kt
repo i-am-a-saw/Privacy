@@ -21,6 +21,6 @@ fun SessionStatus.toSessionState(): SessionState =
         }
 
         is SessionStatus.RefreshFailure -> {
-            SessionState.SignedOut
+            SessionState.Loading
         }
     }

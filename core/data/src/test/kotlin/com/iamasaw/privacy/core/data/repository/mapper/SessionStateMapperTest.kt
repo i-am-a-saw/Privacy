@@ -71,13 +71,13 @@ class SessionStateMapperTest {
     }
 
     @Test
-    fun `refresh failure maps to signed out`() {
+    fun `refresh failure maps to loading`() {
         val state =
             SessionStatus
                 .RefreshFailure(
                     cause = RefreshFailureCause.NetworkError(IOException("offline")),
                 ).toSessionState()
 
-        assertEquals(SessionState.SignedOut, state)
+        assertEquals(SessionState.Loading, state)
     }
 }
