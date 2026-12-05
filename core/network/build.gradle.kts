@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.messenger.android.library)
     alias(libs.plugins.messenger.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.messenger.product.flavors)
 }
 
 val localKey = providers.gradleProperty("supabase.local.key").orNull.orEmpty()
@@ -20,20 +21,16 @@ android {
         buildConfig = true
     }
 
-    flavorDimensions += "environment"
     productFlavors {
-        create("local") {
-            dimension = "environment"
+        named("local") {
             buildConfigField("String", "SUPABASE_URL", "\"http://127.0.0.1:54321\"")
             buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$localKey\"")
         }
-        create("dev") {
-            dimension = "environment"
+        named("dev") {
             buildConfigField("String", "SUPABASE_URL", "\"$devUrl\"")
             buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$devKey\"")
         }
-        create("demo") {
-            dimension = "environment"
+        named("demo") {
             buildConfigField("String", "SUPABASE_URL", "\"$demoUrl\"")
             buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$demoKey\"")
         }

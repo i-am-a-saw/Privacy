@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.messenger.android.application)
     alias(libs.plugins.messenger.android.compose)
     alias(libs.plugins.messenger.hilt)
+    alias(libs.plugins.messenger.product.flavors)
 }
 
 android {
@@ -13,18 +14,14 @@ android {
         versionName = "1.0"
     }
 
-    flavorDimensions += "environment"
     productFlavors {
-        create("local") {
-            dimension = "environment"
+        named("local") {
             applicationIdSuffix = ".local"
         }
-        create("dev") {
-            dimension = "environment"
+        named("dev") {
             applicationIdSuffix = ".dev"
         }
-        create("demo") {
-            dimension = "environment"
+        named("demo") {
             applicationIdSuffix = ".demo"
         }
     }
