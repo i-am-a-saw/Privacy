@@ -82,7 +82,7 @@ fun ChatScreen(
                     text = state.draft,
                     onTextChange = { onAction(ChatAction.DraftChanged(it)) },
                     onSend = { onAction(ChatAction.Send) },
-                    enabled = !state.saving,
+                    sendEnabled = !state.saving,
                 )
             }
         }
