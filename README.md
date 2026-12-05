@@ -20,32 +20,30 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 
 ## Project status
 
-**Milestone 1 — Accounts and identity · In progress**
+**Milestone 2 — 1:1 chat core**
 
-The current application supports authentication, profiles, and device-local contacts. Messaging and end-to-end encryption are planned.
+Real-time text messaging, offline delivery, and catch-up sync are implemented.
 
-Implemented functionality:
+- Phone sign-in, session restoration, and profiles with unique usernames.
+- Device-local contacts added by username or QR code.
+- Direct chats with paged history, previews, unread counts, and message status.
+- Private Realtime inboxes and catch-up after disconnection.
+- Offline messages survive app closure and send in order through WorkManager.
+- Retries reuse message IDs to prevent duplicates; failed messages can be retried.
+- Sign-out clears the local database, preferences, and saved session.
 
-- Phone authentication with fixed OTPs for local test accounts.
-- Session restoration and an authentication gate.
-- Profile creation with username validation and availability checks.
-- Exact username lookup through a PostgreSQL RPC.
-- Contacts saved locally in Room and observed through flows.
-- Versioned contact QR generation and camera scanning.
-- Camera permission handling and scan error states.
-- Sign-out cleanup of local contacts, user preferences, and the saved session, with pending-cleanup recovery.
-
-Current work focuses on verifying sign-out behavior and interrupted-cleanup recovery on devices.
+Payloads currently use `NoOpCipher`. End-to-end encryption, push notifications, presence, and delivery/read receipts are planned.
 
 ## Technology
 
 | Area | Technologies |
 |---|---|
 | Language and concurrency | Kotlin, coroutines, StateFlow |
-| Interface | Jetpack Compose, Material 3, Navigation 3 |
+| Interface | Jetpack Compose, Material 3, Navigation 3, Paging 3 |
 | Dependency injection | Hilt, KSP |
 | Local storage | Room 3, bundled SQLite, Preferences DataStore |
 | Backend | Supabase, PostgreSQL, supabase-kt, Ktor/OkHttp |
+| Synchronization | WorkManager, Supabase Realtime |
 | QR codes | CameraX, bundled ML Kit barcode scanning, ZXing |
 | Testing | JUnit 4, Turbine, coroutine tests, Compose tests, pgTAP |
 | Build and quality | Gradle Kotlin DSL, convention plugins, Detekt, Spotless, ktlint |
@@ -63,13 +61,19 @@ Features communicate through shared models, repositories, and navigation keys. F
 | `core:designsystem` | Theme, typography, reusable components |
 | `core:testing` | Shared test utilities |
 | `core:navigation` | Serializable navigation keys |
-| `core:network` | Supabase client, DTOs, remote data sources |
-| `core:data` | Repositories, mappings, sign-out orchestration |
-| `core:database` | Room database, contact DAO, exported schemas |
+| `core:network` | Supabase client, DTOs, remote data sources, Realtime connection |
+| `core:data` | Repositories, message queue, mappings, sign-out orchestration |
+| `core:database` | Room entities, DAOs, migrations, exported schemas |
 | `core:datastore` | Application preferences and cleanup recovery flag |
+| `core:domain` | Send-message, start-chat, and observe-conversations use cases |
+| `core:crypto` | Message codec, cipher interfaces, development-only NoOpCipher |
+| `core:ui` | Shared chat components |
 | `feature:auth` | Phone entry and OTP verification |
 | `feature:onboarding` | Profile and username setup |
 | `feature:contacts` | Contact list, username search, QR display and scanning |
+| `feature:chatlist` | Conversations, previews, unread badges, contact picker |
+| `feature:chat` | Message history, composer, retry, local unread reset |
+| `sync` | Outbox workers, inbox catch-up, foreground Realtime bridge |
 | `build-logic` | Shared Gradle convention plugins; an included build |
 
 Backend configuration, migrations, and database tests live in `supabase/`.
@@ -144,25 +148,26 @@ The configuration is defined in `supabase/config.toml`. See [local backend notes
 Build the local debug APK:
 
 ```powershell
-.\gradlew.bat :app:assembleLocalDebug
+.\gradlew.bat :app:assembleLocalDebug --max-workers=2
 ```
 
 Run project checks:
 
 ```powershell
-.\gradlew.bat check
+.\gradlew.bat check --max-workers=2
 ```
 
 Test the convention plugins:
 
 ```powershell
-.\gradlew.bat -p build-logic :convention:check
+.\gradlew.bat -p build-logic :convention:check --max-workers=2
 ```
 
 Run instrumentation tests with a connected device:
 
 ```powershell
-.\gradlew.bat :app:connectedLocalDebugAndroidTest :core:database:connectedDebugAndroidTest
+.\gradlew.bat :core:database:connectedDebugAndroidTest :core:data:connectedLocalDebugAndroidTest --max-workers=2
+.\gradlew.bat :sync:connectedLocalDebugAndroidTest :core:ui:connectedDebugAndroidTest :app:connectedLocalDebugAndroidTest --max-workers=2
 ```
 
 Run backend database tests while Supabase is running:
@@ -171,7 +176,7 @@ Run backend database tests while Supabase is running:
 npx.cmd --yes supabase@2.122.0 test db
 ```
 
-GitHub Actions runs build and quality checks, unit tests, and Room DAO tests on an Android emulator.
+CI runs build and quality checks, unit tests, emulator instrumentation tests, and PostgreSQL tests.
 
 ## Design decisions
 
@@ -186,6 +191,7 @@ Architecture decisions:
 - [ADR-002 — Project licensing](docs/adr/002-project-license.md)
 - [ADR-003 — Device-local contacts](docs/adr/003-local-contacts.md)
 - [ADR-004 — Sign-out policy](docs/adr/004-sign-out-policy.md)
+- [ADR-005 — Outbox ordering and recovery](docs/adr/005-outbox-ordering.md)
 
 ## Author
 
