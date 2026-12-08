@@ -128,7 +128,10 @@ select lives_ok($$select public.ack_messages(array['92000000-0000-4000-8000-0000
     'Duplicate IDs and repeated delivery are accepted');
 
 reset role;
-create temporary table receipt_before as select * from public.message_receipts;
+create temporary table receipt_before as
+select * from public.message_receipts
+where message_id = '92000000-0000-4000-8000-000000000101'
+    and user_id = '92000000-0000-4000-8000-000000000002';
 grant select on receipt_before to authenticated;
 
 reset role;
@@ -146,7 +149,10 @@ select ok((select read_at >= delivered_at from public.message_receipts
     where message_id = '92000000-0000-4000-8000-000000000101'), 'Read time follows delivery time');
 
 reset role;
-create temporary table read_before as select * from public.message_receipts;
+create temporary table read_before as
+select * from public.message_receipts
+where message_id = '92000000-0000-4000-8000-000000000101'
+    and user_id = '92000000-0000-4000-8000-000000000002';
 grant select on read_before to authenticated;
 
 reset role;
