@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "180976664453",
+    "project_id": "privacy-messenger-d06e4",
+    "storage_bucket": "privacy-messenger-d06e4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180976664453:android:00d1fb770debc033b74eec",
+        "android_client_info": {
+          "package_name": "com.iamasaw.privacy.demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWe8BLB3huOqB0INSsqMpmPCb2GuCb-FU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180976664453:android:19d459ff7d3724bfb74eec",
+        "android_client_info": {
+          "package_name": "com.iamasaw.privacy.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWe8BLB3huOqB0INSsqMpmPCb2GuCb-FU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180976664453:android:377e7ff590a477dcb74eec",
+        "android_client_info": {
+          "package_name": "com.iamasaw.privacy.local"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWe8BLB3huOqB0INSsqMpmPCb2GuCb-FU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
