@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.messenger.android.compose)
     alias(libs.plugins.messenger.hilt)
     alias(libs.plugins.messenger.product.flavors)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -60,4 +61,6 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }
