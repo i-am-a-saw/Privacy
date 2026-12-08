@@ -1,0 +1,14 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.0",
+    "google-auth-library": "npm:google-auth-library@10.9.1"
+  },
+  "tasks": {
+    "check": "deno check index.ts dispatch.ts dispatch_test.ts",
+    "test": "deno test dispatch_test.ts",
+    "fmt": "deno fmt --check"
+  },
+  "fmt": {
+    "lineWidth": 100
+  }
+}

@@ -116,3 +116,25 @@ jobs:
 
       - name: Run database tests
         run: supabase test db
+
+  edge-tests:
+    name: Edge Function tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9.6"
+
+      - name: Check, test, and format Edge Function
+        run: |
+          deno task --config supabase/functions/push-dispatch/deno.json check
+          deno task --config supabase/functions/push-dispatch/deno.json test
+          deno task --config supabase/functions/push-dispatch/deno.json fmt
