@@ -42,7 +42,7 @@ begin
     if v_owner is null then
         raise exception using
             errcode = '42501',
-            message = 'Authenticaiton required';
+            message = 'Authentication required';
     end if;
 
     if v_token is null
