@@ -80,7 +80,9 @@ class AppViewModel
             mutableStartupError.value = null
             mutableAppState.value = AppState.Loading
 
-            if (input.session == SessionState.SignedOut || input.signOut == SignOutState.RUNNING || input.signOut == SignOutState.FAILED) {
+            if (input.session == SessionState.SignedOut ||
+                input.signOut == SignOutState.RUNNING ||
+                input.signOut == SignOutState.FAILED) {
                 mutableNotificationConversationId.value = null
             }
 
@@ -131,9 +133,10 @@ class AppViewModel
         }
 
         fun consumeNotificationBackStack(conversationId: String): List<AppNavKey>? {
-            if (appState.value != AppState.Ready || signOutUseCase.state.value != SignOutState.IDLE) return null
-
-            if (!mutableNotificationConversationId.compareAndSet(
+            if (
+                appState.value != AppState.Ready ||
+                signOutUseCase.state.value != SignOutState.IDLE ||
+                mutableNotificationConversationId.compareAndSet(
                     conversationId,
                     null,
                 )

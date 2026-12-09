@@ -66,10 +66,10 @@ class MainActivity : ComponentActivity() {
         val id =
             runCatching {
                 UUID.fromString(rawId).toString()
-            }.getOrNull() ?: return
+            }.getOrNull()
 
-        if (!rawId.equals(id, ignoreCase = true)) return
-
-        appViewModel.requestNotificationChat(id)
+        if (id != null && rawId.equals(id, ignoreCase = true)) {
+            appViewModel.requestNotificationChat(id)
+        }
     }
 }
