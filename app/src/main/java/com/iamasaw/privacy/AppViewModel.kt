@@ -82,7 +82,8 @@ class AppViewModel
 
             if (input.session == SessionState.SignedOut ||
                 input.signOut == SignOutState.RUNNING ||
-                input.signOut == SignOutState.FAILED) {
+                input.signOut == SignOutState.FAILED
+            ) {
                 mutableNotificationConversationId.value = null
             }
 
