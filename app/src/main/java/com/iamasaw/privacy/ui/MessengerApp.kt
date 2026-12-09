@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,8 @@ fun MessengerApp(
     appState: AppState,
     startupError: AppError?,
     onRetry: () -> Unit,
+    notificationConversationId: String? = null,
+    consumeNotificationBackStack: (String) -> List<AppNavKey>? = { null },
     phoneEntryContent: @Composable (
         onCodeRequested: (String, Long) -> Unit,
     ) -> Unit = { onCodeRequested ->
@@ -87,6 +91,8 @@ fun MessengerApp(
                         phoneEntryContent = phoneEntryContent,
                         onProfileCreated = onRetry,
                         homeContent = homeContent,
+                        notificationConversationId = notificationConversationId,
+                        consumeNotificationBackStack = consumeNotificationBackStack,
                     )
                 }
             }
@@ -100,8 +106,26 @@ private fun GateNavHost(
     phoneEntryContent: @Composable ((String, Long) -> Unit) -> Unit,
     onProfileCreated: () -> Unit,
     homeContent: (@Composable (onNavigate: (AppNavKey) -> Unit) -> Unit)?,
+    notificationConversationId: String?,
+    consumeNotificationBackStack: (String) -> List<AppNavKey>?,
 ) {
     val backStack = rememberNavBackStack(startDestination)
+
+    LaunchedEffect(startDestination, notificationConversationId) {
+        if (
+            startDestination != AppNavKey.Home ||
+            notificationConversationId == null
+        ) {
+            return@LaunchedEffect
+        }
+
+        val destinations = consumeNotificationBackStack(notificationConversationId) ?: return@LaunchedEffect
+
+        Snapshot.withMutableSnapshot {
+            backStack.clear()
+            backStack.addAll(destinations)
+        }
+    }
 
     NavDisplay(
         backStack = backStack,

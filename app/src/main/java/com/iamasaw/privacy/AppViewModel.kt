@@ -1,5 +1,6 @@
 package com.iamasaw.privacy
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iamasaw.privacy.core.common.error.AppError
@@ -9,6 +10,7 @@ import com.iamasaw.privacy.core.data.repository.ProfileRepository
 import com.iamasaw.privacy.core.data.usecase.SignOutState
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
+import com.iamasaw.privacy.core.navigation.AppNavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,14 +32,16 @@ class AppViewModel
         authRepository: AuthRepository,
         private val profileRepository: ProfileRepository,
         private val signOutUseCase: SignOutUseCase,
+        savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
-        private val mutableAppState =
-            MutableStateFlow<AppState>(AppState.Loading)
-        private val mutableStartupError =
-            MutableStateFlow<AppError?>(null)
+        private val mutableAppState = MutableStateFlow<AppState>(AppState.Loading)
+        private val mutableStartupError = MutableStateFlow<AppError?>(null)
+        private val mutableNotificationConversationId =
+            savedStateHandle.getMutableStateFlow<String?>("notification_conversation_id", null)
 
         val appState = mutableAppState.asStateFlow()
         val startupError = mutableStartupError.asStateFlow()
+        val notificationConversationId = mutableNotificationConversationId.asStateFlow()
 
         private val refreshRequests = MutableStateFlow(0)
         private var signedOutPrepared = false
@@ -70,13 +74,15 @@ class AppViewModel
             }
         }
 
-        fun shouldKeepSplashScreen(): Boolean =
-            appState.value == AppState.Loading &&
-                startupError.value == null
+        fun shouldKeepSplashScreen(): Boolean = appState.value == AppState.Loading && startupError.value == null
 
         private suspend fun updateGate(input: GateInput) {
             mutableStartupError.value = null
             mutableAppState.value = AppState.Loading
+
+            if (input.session == SessionState.SignedOut || input.signOut == SignOutState.RUNNING || input.signOut == SignOutState.FAILED) {
+                mutableNotificationConversationId.value = null
+            }
 
             when (input.signOut) {
                 SignOutState.CHECKING,
@@ -103,10 +109,42 @@ class AppViewModel
                 }
 
                 SignOutState.FAILED -> {
-                    mutableStartupError.value =
-                        AppError.LocalDataCleanupFailed
+                    mutableStartupError.value = AppError.LocalDataCleanupFailed
                 }
             }
+        }
+
+        fun requestNotificationChat(conversationId: String) {
+            when (appState.value) {
+                AppState.Loading, AppState.Ready -> {
+                    when (signOutUseCase.state.value) {
+                        SignOutState.CHECKING, SignOutState.IDLE -> {
+                            mutableNotificationConversationId.value = conversationId
+                        }
+
+                        else -> {}
+                    }
+                }
+
+                else -> {}
+            }
+        }
+
+        fun consumeNotificationBackStack(conversationId: String): List<AppNavKey>? {
+            if (appState.value != AppState.Ready || signOutUseCase.state.value != SignOutState.IDLE) return null
+
+            if (!mutableNotificationConversationId.compareAndSet(
+                    conversationId,
+                    null,
+                )
+            ) {
+                return null
+            }
+
+            return listOf(
+                AppNavKey.Home,
+                AppNavKey.ChatKey(conversationId),
+            )
         }
 
         private suspend fun prepareSignedOut() {
@@ -124,8 +162,7 @@ class AppViewModel
                 }
 
                 is AppResult.Failure -> {
-                    mutableStartupError.value =
-                        AppError.LocalDataCleanupFailed
+                    mutableStartupError.value = AppError.LocalDataCleanupFailed
                 }
             }
         }
@@ -139,6 +176,7 @@ class AppViewModel
                 is AppResult.Success -> {
                     mutableAppState.value =
                         if (result.value == null) {
+                            mutableNotificationConversationId.value = null
                             AppState.NeedsProfile
                         } else {
                             AppState.Ready
