@@ -1,11 +1,13 @@
 package com.iamasaw.privacy
 
+import androidx.lifecycle.SavedStateHandle
 import com.iamasaw.privacy.core.common.error.AppError
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.User
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.core.navigation.AppNavKey
 import com.iamasaw.privacy.core.testing.rule.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -31,7 +33,21 @@ class AppViewModelTest {
         authRepository = authRepository,
         profileRepository = profileRepository,
         signOutUseCase = SignOutUseCase(authRepository, localData),
+        savedStateHandle = SavedStateHandle(),
     )
+
+    private fun profilesWithExistingUser(userId: UserId) =
+        FakeProfileRepository().apply {
+            profileResult =
+                AppResult.Success(
+                    User(
+                        id = userId,
+                        username = "testuser",
+                        displayName = "Test User",
+                        avatarPath = null,
+                    ),
+                )
+        }
 
     @Test
     fun `initial state is Loading`() =
@@ -305,5 +321,87 @@ class AppViewModelTest {
             assertEquals(AppState.SignedOut, viewModel.appState.value)
             assertNull(viewModel.startupError.value)
             assertFalse(viewModel.shouldKeepSplashScreen())
+        }
+
+    @Test
+    fun `notification tap waits for readiness and is consumed once`() =
+        runTest {
+            val userId = UserId("test-user")
+            val auth = FakeAuthRepository()
+            val viewModel = createViewModel(auth, profilesWithExistingUser(userId))
+            val conversationId = "4f4ec5b8-0477-4ecc-a1df-297251c8b267"
+
+            viewModel.requestNotificationChat(conversationId)
+
+            assertEquals(AppState.Loading, viewModel.appState.value)
+            assertNull(viewModel.consumeNotificationBackStack(conversationId))
+            assertEquals(conversationId, viewModel.notificationConversationId.value)
+
+            auth.setSessionState(SessionState.SignedIn(userId))
+            advanceUntilIdle()
+
+            assertEquals(AppState.Ready, viewModel.appState.value)
+            assertEquals(
+                listOf(AppNavKey.Home, AppNavKey.ChatKey(conversationId)),
+                viewModel.consumeNotificationBackStack(conversationId),
+            )
+            assertNull(viewModel.notificationConversationId.value)
+            assertNull(viewModel.consumeNotificationBackStack(conversationId))
+        }
+
+    @Test
+    fun `an older tap cannot consume a newer request`() =
+        runTest {
+            val userId = UserId("test-user")
+            val auth = FakeAuthRepository()
+            val viewModel = createViewModel(auth, profilesWithExistingUser(userId))
+            val bobConversationId = "4f4ec5b8-0477-4ecc-a1df-297251c8b267"
+            val carolConversationId = "23f784e4-6e7b-4750-b536-80ca04e9288c"
+            auth.setSessionState(SessionState.SignedIn(userId))
+            advanceUntilIdle()
+            assertEquals(AppState.Ready, viewModel.appState.value)
+
+            viewModel.requestNotificationChat(bobConversationId)
+            viewModel.requestNotificationChat(carolConversationId)
+
+            assertNull(viewModel.consumeNotificationBackStack(bobConversationId))
+            assertEquals(carolConversationId, viewModel.notificationConversationId.value)
+            assertEquals(
+                listOf(AppNavKey.Home, AppNavKey.ChatKey(carolConversationId)),
+                viewModel.consumeNotificationBackStack(carolConversationId),
+            )
+            assertNull(viewModel.notificationConversationId.value)
+        }
+
+    @Test
+    fun `signed out state clears the pending notification tap`() =
+        runTest {
+            val auth = FakeAuthRepository()
+            val viewModel = createViewModel(auth, FakeProfileRepository())
+            val conversationId = "4f4ec5b8-0477-4ecc-a1df-297251c8b267"
+            viewModel.requestNotificationChat(conversationId)
+            assertEquals(conversationId, viewModel.notificationConversationId.value)
+
+            auth.setSessionState(SessionState.SignedOut)
+            advanceUntilIdle()
+
+            assertEquals(AppState.SignedOut, viewModel.appState.value)
+            assertNull(viewModel.notificationConversationId.value)
+        }
+
+    @Test
+    fun `missing profile clears the pending notification tap`() =
+        runTest {
+            val auth = FakeAuthRepository()
+            val viewModel = createViewModel(auth, FakeProfileRepository())
+            val conversationId = "4f4ec5b8-0477-4ecc-a1df-297251c8b267"
+            viewModel.requestNotificationChat(conversationId)
+            assertEquals(conversationId, viewModel.notificationConversationId.value)
+
+            auth.setSessionState(SessionState.SignedIn(UserId("test-user")))
+            advanceUntilIdle()
+
+            assertEquals(AppState.NeedsProfile, viewModel.appState.value)
+            assertNull(viewModel.notificationConversationId.value)
         }
 }
