@@ -1,0 +1,8 @@
+<resources>
+    <string name="notifications_channel_messages">Messages</string>
+    <string name="notifications_channel_other">Other</string>
+    <string name="notifications_title">Privacy</string>
+    <string name="notifications_new_message">New message</string>
+    <string name="notifications_summary">New messages</string>
+    <string name="notifications_you">You</string>
+</resources>
