@@ -137,7 +137,7 @@ class AppViewModel
             if (
                 appState.value != AppState.Ready ||
                 signOutUseCase.state.value != SignOutState.IDLE ||
-                mutableNotificationConversationId.compareAndSet(
+                !mutableNotificationConversationId.compareAndSet(
                     conversationId,
                     null,
                 )
