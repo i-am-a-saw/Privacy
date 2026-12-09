@@ -36,6 +36,7 @@ dependencies {
     implementation(project(":core:testing"))
     implementation(project(":core:navigation"))
     implementation(project(":core:database"))
+    implementation(project(":core:notifications"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:contacts"))
