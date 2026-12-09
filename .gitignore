@@ -10,3 +10,7 @@ build/
 .cxx
 local.properties
 /supabase/functions/.env.local
+.vscode/
+node_modules/
+/package.json
+/package-lock.json
