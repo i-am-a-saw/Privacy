@@ -110,6 +110,7 @@ private fun GateNavHost(
     consumeNotificationBackStack: (String) -> List<AppNavKey>?,
 ) {
     val backStack = rememberNavBackStack(startDestination)
+    val offerNotificationPermission = rememberNotificationPermissionOffer()
 
     LaunchedEffect(startDestination, notificationConversationId) {
         if (
@@ -159,7 +160,7 @@ private fun GateNavHost(
                     ProfileSetupRoute(onProfileCreated = onProfileCreated)
                 }
 
-                homeEntries(backStack, homeContent)
+                homeEntries(backStack, homeContent, offerNotificationPermission)
 
                 chatEntries { destination ->
                     if (backStack.lastOrNull() == destination) {
@@ -198,10 +199,14 @@ private fun GateNavHost(
 private fun EntryProviderScope<NavKey>.homeEntries(
     backStack: NavBackStack<NavKey>,
     homeContent: (@Composable (onNavigate: (AppNavKey) -> Unit) -> Unit)?,
+    onChatOpened: () -> Unit,
 ) {
     val navigate: (AppNavKey) -> Unit = { destination ->
         if (backStack.lastOrNull() == AppNavKey.Home) {
             backStack.add(destination)
+            if (destination is AppNavKey.ChatKey) {
+                onChatOpened()
+            }
         }
     }
 
