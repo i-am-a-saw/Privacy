@@ -1,6 +1,7 @@
 package com.iamasaw.privacy.sync
 
 import android.util.Log
+import androidx.work.await
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.usecase.SignOutState
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
@@ -78,6 +79,8 @@ class SyncCoordinator
         private suspend fun runAccount(owner: UserId) {
             flowOf(Unit)
                 .onEach {
+                    scheduler.registerDevice().await()
+
                     scheduler.inbox(owner)
 
                     pending.conversations(owner).forEach {

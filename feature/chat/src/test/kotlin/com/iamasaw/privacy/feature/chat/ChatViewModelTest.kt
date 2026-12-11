@@ -15,6 +15,7 @@ import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.navigation.AppNavKey.ChatKey
+import com.iamasaw.privacy.core.notifications.ActiveConversationTracker
 import com.iamasaw.privacy.core.testing.data.testConversation
 import com.iamasaw.privacy.core.testing.rule.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
@@ -183,7 +184,16 @@ private class Fixture(
     conversations: FakeConversations = FakeConversations(),
     val handle: SavedStateHandle = SavedStateHandle(),
 ) {
-    val vm = ChatViewModel(messages, conversations, FakeAuth(), SendMessageUseCase(messages), handle, ChatKey("chat"))
+    val vm =
+        ChatViewModel(
+            repository = messages,
+            conversations = conversations,
+            auth = FakeAuth(),
+            sendMessage = SendMessageUseCase(messages),
+            savedStateHandle = handle,
+            activeConversationTracker = ActiveConversationTracker(),
+            key = ChatKey("chat"),
+        )
 }
 
 private class FakeMessages : MessageRepository {

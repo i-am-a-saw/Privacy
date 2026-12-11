@@ -1,7 +1,9 @@
 package com.iamasaw.privacy.sync.di
 
 import com.iamasaw.privacy.core.data.repository.OutboxScheduler
+import com.iamasaw.privacy.sync.DefaultInboxNotification
 import com.iamasaw.privacy.sync.DefaultSyncSession
+import com.iamasaw.privacy.sync.InboxNotification
 import com.iamasaw.privacy.sync.PendingMessages
 import com.iamasaw.privacy.sync.RoomPendingMessages
 import com.iamasaw.privacy.sync.SyncSession
@@ -22,4 +24,7 @@ abstract class SyncModule {
 
     @Binds
     abstract fun bindSyncSession(impl: DefaultSyncSession): SyncSession
+
+    @Binds
+    abstract fun bindInboxNotification(impl: DefaultInboxNotification): InboxNotification
 }

@@ -2,11 +2,14 @@ package com.iamasaw.privacy.sync
 
 import android.content.Context
 import androidx.work.ExistingWorkPolicy
+import androidx.work.Operation
 import androidx.work.WorkManager
 import androidx.work.await
 import com.iamasaw.privacy.core.data.repository.OutboxScheduler
 import com.iamasaw.privacy.core.model.ConversationId
+import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.SyncWork.REGISTER_DEVICE_NAME
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -42,4 +45,25 @@ class WorkSyncScheduler
         suspend fun cancel(owner: UserId) {
             work.cancelAllWorkByTag(SyncWork.tag(owner)).await()
         }
+
+        fun registerDevice(): Operation =
+            work
+                .enqueueUniqueWork(
+                    REGISTER_DEVICE_NAME,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    SyncWork.registerDevice(),
+                )
+
+        fun pushInbox(
+            owner: UserId,
+            conversationId: ConversationId,
+            messageId: MessageId,
+            expedited: Boolean,
+        ): Operation =
+            work
+                .enqueueUniqueWork(
+                    SyncWork.pushInboxName(owner, messageId),
+                    ExistingWorkPolicy.KEEP,
+                    SyncWork.pushInbox(owner, conversationId, messageId, expedited),
+                )
     }

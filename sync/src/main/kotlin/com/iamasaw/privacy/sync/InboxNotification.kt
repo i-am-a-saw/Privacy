@@ -1,0 +1,89 @@
+package com.iamasaw.privacy.sync
+
+import com.iamasaw.privacy.core.database.dao.ConversationDao
+import com.iamasaw.privacy.core.database.dao.MessageDao
+import com.iamasaw.privacy.core.model.ConversationId
+import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.core.notifications.ActiveConversationTracker
+import com.iamasaw.privacy.core.notifications.ConversationNotification
+import com.iamasaw.privacy.core.notifications.MessageNotifier
+import com.iamasaw.privacy.core.notifications.NotificationMessage
+import javax.inject.Inject
+
+fun interface InboxNotification {
+    suspend fun showIfEligible(
+        owner: UserId,
+        conversationId: ConversationId,
+        messageId: MessageId,
+    )
+}
+
+class DefaultInboxNotification
+    @Inject
+    constructor(
+        private val messages: MessageDao,
+        private val conversations: ConversationDao,
+        private val session: SyncSession,
+        private val deviceState: PushDeviceState,
+        private val activeConversation: ActiveConversationTracker,
+        private val notifier: MessageNotifier,
+    ) : InboxNotification {
+        override suspend fun showIfEligible(
+            owner: UserId,
+            conversationId: ConversationId,
+            messageId: MessageId,
+        ) {
+            if (deviceState.registeredOwner() != owner ||
+                deviceState.wasHandled(
+                    owner,
+                    messageId,
+                )
+            ) {
+                return
+            }
+
+            val notification = loadNotification(owner, conversationId, messageId) ?: return
+
+            if (session.isCurrent(owner) && deviceState.registeredOwner() == owner) {
+                if (!activeConversation.isActive(owner, conversationId)) {
+                    notifier.show(notification, hideMessageContent = true)
+                }
+                deviceState.rememberHandled(owner, messageId)
+            }
+        }
+
+        private suspend fun loadNotification(
+            owner: UserId,
+            conversationId: ConversationId,
+            messageId: MessageId,
+        ): ConversationNotification? {
+            val message =
+                messages.getById(messageId.value)?.takeIf {
+                    it.isUnread && it.conversationId == conversationId.value && it.senderId != owner.value
+                } ?: return null
+
+            val conversation =
+                conversations
+                    .getById(conversationId.value)
+                    ?.takeIf { it.peerUserId == message.senderId }
+
+            return conversation?.let { chat ->
+                val timestampMicros = message.serverCreatedAtMicros ?: message.localCreatedAtMicros
+                ConversationNotification(
+                    conversationId,
+                    listOf(
+                        NotificationMessage(
+                            chat.peerDisplayName,
+                            message.text,
+                            timestampMicros / MICROS_PER_MILLISECOND,
+                        ),
+                    ),
+                )
+            }
+        }
+
+        private companion object {
+            const val MICROS_PER_MILLISECOND = 1_000L
+        }
+    }

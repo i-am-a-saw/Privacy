@@ -6,6 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.MessageRepository
+import com.iamasaw.privacy.core.model.ConversationId
+import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -18,6 +20,7 @@ class InboxSyncWorker
         @Assisted parameters: WorkerParameters,
         private val messages: MessageRepository,
         private val session: SyncSession,
+        private val notification: InboxNotification,
     ) : CoroutineWorker(context, parameters) {
         override suspend fun doWork(): Result {
             val owner = inputData.getString(SyncWork.OWNER)?.let(::UserId)
@@ -33,10 +36,31 @@ class InboxSyncWorker
 
                 else -> {
                     when (messages.syncInbox()) {
-                        is AppResult.Success -> Result.success()
-                        is AppResult.Failure -> Result.retry()
+                        is AppResult.Success -> {
+                            notifyIfRequested(owner)
+                            Result.success()
+                        }
+
+                        is AppResult.Failure -> {
+                            Result.retry()
+                        }
                     }
                 }
+            }
+        }
+
+        private suspend fun notifyIfRequested(owner: UserId) {
+            if (!inputData.getBoolean(SyncWork.NOTIFY, false)) return
+
+            val conversationId = inputData.getString(SyncWork.CONVERSATION)
+            val messageId = inputData.getString(SyncWork.MESSAGE)
+
+            if (conversationId != null && messageId != null) {
+                notification.showIfEligible(
+                    owner,
+                    ConversationId(conversationId),
+                    MessageId(messageId),
+                )
             }
         }
     }
