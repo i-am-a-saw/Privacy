@@ -3,8 +3,9 @@ package com.iamasaw.privacy.core.database.migration
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import com.iamasaw.privacy.core.database.RECEIPT_SCHEMA_VERSION
 
-object Migration2to3 : Migration(2, 3) {
+object Migration2to3 : Migration(2, RECEIPT_SCHEMA_VERSION) {
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL(
             """

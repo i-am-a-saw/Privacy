@@ -13,6 +13,8 @@ import com.iamasaw.privacy.core.database.entity.IncomingReceiptStateEntity
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.database.entity.SyncCursorEntity
 
+internal const val RECEIPT_SCHEMA_VERSION = 3
+
 @Database(
     entities = [
         ContactEntity::class,
@@ -21,7 +23,7 @@ import com.iamasaw.privacy.core.database.entity.SyncCursorEntity
         SyncCursorEntity::class,
         IncomingReceiptStateEntity::class,
     ],
-    version = 3,
+    version = RECEIPT_SCHEMA_VERSION,
     exportSchema = true,
 )
 abstract class MessengerDatabase : RoomDatabase() {

@@ -12,9 +12,9 @@ import androidx.room3.Index
         ForeignKey(
             entity = MessageEntity::class,
             parentColumns = ["id"],
-            childColumns = ["message_ids"],
+            childColumns = ["message_id"],
             onDelete = ForeignKey.CASCADE,
-        )
+        ),
     ],
     indices = [Index(value = ["message_id"])],
 )
@@ -23,4 +23,9 @@ data class IncomingReceiptStateEntity(
     @ColumnInfo(name = "message_id") val messageId: String,
     @ColumnInfo(name = "requested_level") val requestedLevel: Int,
     @ColumnInfo(name = "acknowledged_level") val acknowledgedLevel: Int = 0,
-)
+) {
+    companion object {
+        const val DELIVERED_LEVEL = 1
+        const val READ_LEVEL = 2
+    }
+}
