@@ -3,6 +3,7 @@ package com.iamasaw.privacy.sync
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
@@ -11,9 +12,18 @@ import androidx.work.workDataOf
 import com.iamasaw.privacy.core.common.error.AppError
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
+import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.work.InboxSyncWorker
+import com.iamasaw.privacy.sync.work.SendOutboxWorker
+import com.iamasaw.privacy.sync.work.SyncWork
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -84,7 +94,7 @@ class SyncWorkerTest {
         }
 
     @Test
-    fun inboxSuccessCompletes() =
+    fun normalInboxSyncCompletesWithoutNotifying() =
         runBlocking {
             val fixtures = WorkerFixtures()
 
@@ -93,19 +103,64 @@ class SyncWorkerTest {
                 inbox(fixtures).doWork(),
             )
             assertEquals(1, fixtures.syncCalls)
+            assertTrue(fixtures.notificationCalls.isEmpty())
         }
 
     @Test
-    fun inboxFailureRetries() =
+    fun pushInboxPassesTargetAfterSuccessfulSync() =
+        runBlocking {
+            val fixtures = WorkerFixtures()
+            val allowSyncToFinish = CompletableDeferred<Unit>()
+            fixtures.beforeSyncReturns = { allowSyncToFinish.await() }
+            val worker = inbox(fixtures, pushInput())
+            val result = async(start = CoroutineStart.UNDISPATCHED) { worker.doWork() }
+
+            assertEquals(1, fixtures.syncCalls)
+            assertTrue(fixtures.notificationCalls.isEmpty())
+            allowSyncToFinish.complete(Unit)
+
+            assertEquals(
+                ListenableWorker.Result.success(),
+                result.await(),
+            )
+            assertEquals(1, fixtures.syncCalls)
+            assertEquals(
+                listOf(
+                    WorkerFixtures.NotificationCall(
+                        owner = UserId("alice"),
+                        conversationId = ConversationId("chat"),
+                        messageId = MessageId("incoming"),
+                    ),
+                ),
+                fixtures.notificationCalls,
+            )
+        }
+
+    @Test
+    fun failedPushInboxRetriesWithoutNotifying() =
         runBlocking {
             val fixtures = WorkerFixtures()
             fixtures.syncResult = AppResult.Failure(AppError.NoNetwork)
 
             assertEquals(
                 ListenableWorker.Result.retry(),
-                inbox(fixtures).doWork(),
+                inbox(fixtures, pushInput()).doWork(),
             )
             assertEquals(1, fixtures.syncCalls)
+            assertTrue(fixtures.notificationCalls.isEmpty())
+        }
+
+    @Test
+    fun pushInboxForAnotherAccountSkipsSyncAndNotification() =
+        runBlocking {
+            val fixtures = WorkerFixtures()
+
+            assertEquals(
+                ListenableWorker.Result.success(),
+                inbox(fixtures, pushInput(owner = "bob")).doWork(),
+            )
+            assertEquals(0, fixtures.syncCalls)
+            assertTrue(fixtures.notificationCalls.isEmpty())
         }
 
     private fun outbox(
@@ -121,12 +176,22 @@ class SyncWorkerTest {
             ).setWorkerFactory(factory(fixtures))
             .build()
 
-    private fun inbox(fixtures: WorkerFixtures): InboxSyncWorker =
+    private fun inbox(
+        fixtures: WorkerFixtures,
+        data: Data = workDataOf(SyncWork.OWNER to "alice"),
+    ): InboxSyncWorker =
         TestListenableWorkerBuilder<InboxSyncWorker>(context)
-            .setInputData(
-                workDataOf(SyncWork.OWNER to "alice"),
-            ).setWorkerFactory(factory(fixtures))
+            .setInputData(data)
+            .setWorkerFactory(factory(fixtures))
             .build()
+
+    private fun pushInput(owner: String = "alice"): Data =
+        workDataOf(
+            SyncWork.OWNER to owner,
+            SyncWork.CONVERSATION to "chat",
+            SyncWork.MESSAGE to "incoming",
+            SyncWork.NOTIFY to true,
+        )
 
     private fun factory(fixtures: WorkerFixtures): WorkerFactory =
         object : WorkerFactory() {
@@ -152,6 +217,7 @@ class SyncWorkerTest {
                             workerParameters,
                             fixtures.messages,
                             fixtures.session,
+                            fixtures.notification,
                         )
                     }
 

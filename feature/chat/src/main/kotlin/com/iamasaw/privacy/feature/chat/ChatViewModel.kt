@@ -1,6 +1,5 @@
 package com.iamasaw.privacy.feature.chat
 
-import android.util.Log.v
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +12,9 @@ import com.iamasaw.privacy.core.domain.SendMessageUseCase
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.SessionState
+import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.navigation.AppNavKey.ChatKey
+import com.iamasaw.privacy.core.notifications.ActiveConversationTracker
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -40,6 +41,7 @@ class ChatViewModel
         private val auth: AuthRepository,
         private val sendMessage: SendMessageUseCase,
         private val savedStateHandle: SavedStateHandle,
+        private val activeConversationTracker: ActiveConversationTracker,
         @Assisted val key: ChatKey,
     ) : ViewModel() {
         private val conversationId = ConversationId(key.conversationId)
@@ -183,6 +185,12 @@ class ChatViewModel
                 }
             }
         }
+
+        internal fun activateConversation(owner: UserId): () -> Unit =
+            activeConversationTracker.activate(
+                owner = owner,
+                conversationId = conversationId,
+            )
 
         @AssistedFactory
         interface Factory {

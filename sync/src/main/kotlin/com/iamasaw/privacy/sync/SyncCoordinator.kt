@@ -1,11 +1,13 @@
 package com.iamasaw.privacy.sync
 
 import android.util.Log
+import androidx.work.await
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.usecase.SignOutState
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.work.WorkSyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -78,6 +80,8 @@ class SyncCoordinator
         private suspend fun runAccount(owner: UserId) {
             flowOf(Unit)
                 .onEach {
+                    scheduler.registerDevice().await()
+
                     scheduler.inbox(owner)
 
                     pending.conversations(owner).forEach {

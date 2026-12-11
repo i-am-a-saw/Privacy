@@ -8,10 +8,17 @@ import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.push.InboxNotification
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 internal class WorkerFixtures {
+    data class NotificationCall(
+        val owner: UserId,
+        val conversationId: ConversationId,
+        val messageId: MessageId,
+    )
+
     val queue =
         mutableListOf(
             MessageId("first"),
@@ -22,10 +29,19 @@ internal class WorkerFixtures {
 
     var syncResult: AppResult<Unit> = AppResult.Success(Unit)
     var syncCalls = 0
+    var beforeSyncReturns: suspend () -> Unit = {}
+
+    val notificationCalls = mutableListOf<NotificationCall>()
+    val notification =
+        InboxNotification { owner, conversationId, messageId ->
+            notificationCalls += NotificationCall(owner, conversationId, messageId)
+        }
 
     val session =
         object : SyncSession {
-            override suspend fun isCurrent(owner: UserId): Boolean = owner == UserId("alice")
+            override suspend fun currentOwner(): UserId = UserId("alice")
+
+            override suspend fun isCurrent(owner: UserId): Boolean = owner == currentOwner()
         }
 
     val pending =
@@ -76,6 +92,7 @@ internal class WorkerFixtures {
 
             override suspend fun syncInbox(): AppResult<Unit> {
                 syncCalls++
+                beforeSyncReturns()
                 return syncResult
             }
         }

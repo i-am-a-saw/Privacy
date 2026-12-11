@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.network
+package com.iamasaw.privacy.core.network.profile
 
 import com.iamasaw.privacy.core.network.dto.ProfileDto
 

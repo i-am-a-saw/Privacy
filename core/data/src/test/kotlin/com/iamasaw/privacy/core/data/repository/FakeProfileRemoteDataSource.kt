@@ -1,7 +1,7 @@
 package com.iamasaw.privacy.core.data.repository
 
-import com.iamasaw.privacy.core.network.ProfileRemoteDataSource
 import com.iamasaw.privacy.core.network.dto.ProfileDto
+import com.iamasaw.privacy.core.network.profile.ProfileRemoteDataSource
 
 class FakeProfileRemoteDataSource : ProfileRemoteDataSource {
     var createResult: Result<ProfileDto> =

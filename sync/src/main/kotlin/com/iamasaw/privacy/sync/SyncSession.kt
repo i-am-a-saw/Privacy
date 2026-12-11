@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 interface SyncSession {
+    suspend fun currentOwner(): UserId?
+
     suspend fun isCurrent(owner: UserId): Boolean
 }
 
@@ -19,9 +21,9 @@ class DefaultSyncSession
         private val auth: AuthRepository,
         private val signOut: SignOutUseCase,
     ) : SyncSession {
-        override suspend fun isCurrent(owner: UserId): Boolean {
+        override suspend fun currentOwner(): UserId? {
             if (signOut.restoreIfNeeded() is AppResult.Failure) {
-                return false
+                return null
             }
 
             val state =
@@ -29,7 +31,12 @@ class DefaultSyncSession
                     it != SessionState.Loading
                 }
 
-            return signOut.state.value == SignOutState.IDLE &&
-                (state as? SessionState.SignedIn)?.userId == owner
+            return if (signOut.state.value == SignOutState.IDLE) {
+                (state as? SessionState.SignedIn)?.userId
+            } else {
+                null
+            }
         }
+
+        override suspend fun isCurrent(owner: UserId): Boolean = owner == currentOwner()
     }

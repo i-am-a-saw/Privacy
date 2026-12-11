@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:navigation"))
     implementation(project(":core:ui"))
+    implementation(project(":core:notifications"))
 
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)

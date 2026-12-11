@@ -2,10 +2,10 @@ package com.iamasaw.privacy.feature.chat
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,6 +29,14 @@ fun ChatRoute(
         messages.itemSnapshotList.items
             .firstOrNull()
             ?.id
+
+    val ownerId = state.ownerId
+    if (ownerId != null && state.conversation != null) {
+        LifecycleResumeEffect(ownerId, key.conversationId, lifecycleOwner = owner) {
+            val release = viewModel.activateConversation(ownerId)
+            onPauseOrDispose { release() }
+        }
+    }
 
     LaunchedEffect(viewModel, owner, state.conversation?.unreadCount, newestId) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {

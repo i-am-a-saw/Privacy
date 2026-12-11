@@ -5,7 +5,9 @@ import com.iamasaw.privacy.sync.DefaultSyncSession
 import com.iamasaw.privacy.sync.PendingMessages
 import com.iamasaw.privacy.sync.RoomPendingMessages
 import com.iamasaw.privacy.sync.SyncSession
-import com.iamasaw.privacy.sync.WorkSyncScheduler
+import com.iamasaw.privacy.sync.push.DefaultInboxNotification
+import com.iamasaw.privacy.sync.push.InboxNotification
+import com.iamasaw.privacy.sync.work.WorkSyncScheduler
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -22,4 +24,7 @@ abstract class SyncModule {
 
     @Binds
     abstract fun bindSyncSession(impl: DefaultSyncSession): SyncSession
+
+    @Binds
+    abstract fun bindInboxNotification(impl: DefaultInboxNotification): InboxNotification
 }

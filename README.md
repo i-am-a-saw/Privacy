@@ -9,6 +9,7 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 ![DataStore](https://img.shields.io/badge/DataStore-008577?style=flat-square)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Firebase Cloud Messaging](https://img.shields.io/badge/Firebase_Cloud_Messaging-FFCA28?style=flat-square&logo=firebase&logoColor=black)
 
 ![CameraX](https://img.shields.io/badge/CameraX-008577?style=flat-square)
 ![ML Kit](https://img.shields.io/badge/ML_Kit-4285F4?style=flat-square&logo=google&logoColor=white)
@@ -20,19 +21,19 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 
 ## Project status
 
-**Milestone 2 — 1:1 chat core**
+**Milestone 3 — Background push and notifications**
 
-Real-time text messaging, offline delivery, and catch-up sync are implemented.
+Privacy supports direct text chats with offline sending, Realtime catch-up, and Android push notifications.
 
 - Phone sign-in, session restoration, and profiles with unique usernames.
 - Device-local contacts added by username or QR code.
 - Direct chats with paged history, previews, unread counts, and message status.
-- Private Realtime inboxes and catch-up after disconnection.
-- Offline messages survive app closure and send in order through WorkManager.
-- Retries reuse message IDs to prevent duplicates; failed messages can be retried.
+- WorkManager sends queued messages in order and reuses message IDs on retry.
+- FCM sends message and conversation IDs. An inbox worker fetches the message from Supabase and saves it locally before showing a notification.
+- Notifications group by chat, hide message previews by default, and open the corresponding chat when tapped. The chat currently on screen stays silent.
 - Sign-out clears the local database, preferences, and saved session.
 
-Payloads currently use `NoOpCipher`. End-to-end encryption, push notifications, presence, and delivery/read receipts are planned.
+Supabase has migrations for delivery and read receipts and a paused server retention job. Android receipt reporting, presence, and end-to-end encryption are still planned. Message payloads currently use `NoOpCipher`.
 
 ## Technology
 
@@ -44,8 +45,9 @@ Payloads currently use `NoOpCipher`. End-to-end encryption, push notifications, 
 | Local storage | Room 3, bundled SQLite, Preferences DataStore |
 | Backend | Supabase, PostgreSQL, supabase-kt, Ktor/OkHttp |
 | Synchronization | WorkManager, Supabase Realtime |
+| Push notifications | Firebase Cloud Messaging, Supabase Edge Functions, Deno |
 | QR codes | CameraX, bundled ML Kit barcode scanning, ZXing |
-| Testing | JUnit 4, Turbine, coroutine tests, Compose tests, pgTAP |
+| Testing | JUnit 4, Turbine, coroutine tests, Compose tests, pgTAP, Deno tests |
 | Build and quality | Gradle Kotlin DSL, convention plugins, Detekt, Spotless, ktlint |
 | Automation | GitHub Actions, Android emulator database tests |
 
@@ -55,25 +57,26 @@ Features communicate through shared models, repositories, and navigation keys. F
 
 | Module | Responsibility |
 |---|---|
-| `app` | Application entry point, root navigation, authentication gate |
+| `app` | Application entry point, root navigation, authentication gate, FCM service |
 | `core:model` | User, session, conversation, and message models |
 | `core:common` | Results, errors, dispatchers, clock, username rules |
 | `core:designsystem` | Theme, typography, reusable components |
 | `core:testing` | Shared test utilities |
 | `core:navigation` | Serializable navigation keys |
-| `core:network` | Supabase client, DTOs, remote data sources, Realtime connection |
+| `core:network` | Supabase client and Hilt setup, remote data sources grouped by backend area, DTOs, Realtime connection |
 | `core:data` | Repositories, message queue, mappings, sign-out orchestration |
 | `core:database` | Room entities, DAOs, migrations, exported schemas |
 | `core:datastore` | Application preferences and cleanup recovery flag |
 | `core:domain` | Send-message, start-chat, and observe-conversations use cases |
 | `core:crypto` | Message codec, cipher interfaces, development-only NoOpCipher |
 | `core:ui` | Shared chat components |
+| `core:notifications` | Notification channels, grouped notifications, tap intents, active chat tracking |
 | `feature:auth` | Phone entry and OTP verification |
 | `feature:onboarding` | Profile and username setup |
 | `feature:contacts` | Contact list, username search, QR display and scanning |
 | `feature:chatlist` | Conversations, previews, unread badges, contact picker |
 | `feature:chat` | Message history, composer, retry, local unread reset |
-| `sync` | Outbox workers, inbox catch-up, foreground Realtime bridge |
+| `sync` | Foreground Realtime bridge and account coordination, WorkManager jobs in `work`, notification handling and device state in `push` |
 | `build-logic` | Shared Gradle convention plugins; an included build |
 
 Backend configuration, migrations, and database tests live in `supabase/`.
@@ -143,6 +146,16 @@ These accounts use fixed OTPs and require no real SMS delivery.
 
 The configuration is defined in `supabase/config.toml`. See [local backend notes](docs/notes/local-backend.md) for setup details.
 
+### Test local push delivery
+
+Use one installation per test account with Google Play services. Set `FIREBASE_SERVICE_ACCOUNT` and `PUSH_WEBHOOK_SECRET` in the ignored `supabase/functions/.env.local` file. Set the `push_webhook_url` and `push_webhook_secret` Vault entries to the function URL reachable from PostgreSQL and the matching secret. [Firebase project notes](docs/notes/firebase-fcm.md)
+
+```powershell
+npx.cmd --yes supabase@2.122.0 functions serve push-dispatch --env-file supabase/functions/.env.local
+```
+
+Allow notifications on Bob's device, press Home, and send a new message from Alice. Check that Bob receives the notification while Privacy is in the background and that tapping it opens Alice's chat.
+
 ## Build and test
 
 Build the local debug APK:
@@ -167,16 +180,18 @@ Run instrumentation tests with a connected device:
 
 ```powershell
 .\gradlew.bat :core:database:connectedDebugAndroidTest :core:data:connectedLocalDebugAndroidTest --max-workers=2
-.\gradlew.bat :sync:connectedLocalDebugAndroidTest :core:ui:connectedDebugAndroidTest :app:connectedLocalDebugAndroidTest --max-workers=2
+.\gradlew.bat :sync:connectedLocalDebugAndroidTest :core:notifications:connectedDebugAndroidTest --max-workers=2
+.\gradlew.bat :core:ui:connectedDebugAndroidTest :app:connectedLocalDebugAndroidTest --max-workers=2
 ```
 
-Run backend database tests while Supabase is running:
+Start local Supabase before running the Android network integration and PostgreSQL tests. The Android test also requires profiles for Alice and Bob.
 
 ```powershell
+.\gradlew.bat :core:network:connectedLocalDebugAndroidTest --max-workers=2
 npx.cmd --yes supabase@2.122.0 test db
 ```
 
-CI runs build and quality checks, unit tests, emulator instrumentation tests, and PostgreSQL tests.
+CI builds the debug variants, runs unit, emulator, and PostgreSQL tests, and checks the Edge Function with Deno.
 
 ## Design decisions
 
@@ -192,6 +207,8 @@ Architecture decisions:
 - [ADR-003 — Device-local contacts](docs/adr/003-local-contacts.md)
 - [ADR-004 — Sign-out policy](docs/adr/004-sign-out-policy.md)
 - [ADR-005 — Outbox ordering and recovery](docs/adr/005-outbox-ordering.md)
+- [ADR-006 — Push payloads](docs/adr/006-push-payloads.md)
+- [ADR-007 — Server message retention](docs/adr/007-message-retention.md)
 
 ## Author
 

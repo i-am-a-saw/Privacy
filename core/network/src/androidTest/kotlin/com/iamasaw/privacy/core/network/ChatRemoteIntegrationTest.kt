@@ -8,6 +8,7 @@ import com.iamasaw.privacy.core.network.conversation.SupabaseConversationRemoteD
 import com.iamasaw.privacy.core.network.dto.MessageCursorDto
 import com.iamasaw.privacy.core.network.dto.MessageInsertDto
 import com.iamasaw.privacy.core.network.message.SupabaseMessageRemoteDataSource
+import com.iamasaw.privacy.core.network.profile.SupabaseProfileRemoteDataSource
 import com.iamasaw.privacy.core.network.realtime.InboxEvent
 import com.iamasaw.privacy.core.network.realtime.RealtimeConnection
 import io.github.jan.supabase.SupabaseClient
@@ -23,7 +24,6 @@ import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout

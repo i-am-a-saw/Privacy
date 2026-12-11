@@ -1,6 +1,6 @@
 package com.iamasaw.privacy.core.data.repository
 
-import com.iamasaw.privacy.core.network.AuthRemoteDataSource
+import com.iamasaw.privacy.core.network.auth.AuthRemoteDataSource
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

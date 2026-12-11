@@ -5,7 +5,7 @@ import com.iamasaw.privacy.core.data.mapper.runCatchingApp
 import com.iamasaw.privacy.core.data.mapper.toSessionState
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.model.SessionState
-import com.iamasaw.privacy.core.network.AuthRemoteDataSource
+import com.iamasaw.privacy.core.network.auth.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map

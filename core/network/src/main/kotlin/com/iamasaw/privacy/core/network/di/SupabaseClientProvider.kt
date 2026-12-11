@@ -1,5 +1,6 @@
-package com.iamasaw.privacy.core.network
+package com.iamasaw.privacy.core.network.di
 
+import com.iamasaw.privacy.core.network.BuildConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,7 +30,9 @@ object SupabaseClientProvider {
             supabaseUrl = url,
             supabaseKey = key,
         ) {
-            install(Auth)
+            install(Auth) {
+                enableLifecycleCallbacks = false
+            }
             install(Postgrest)
             install(Realtime)
             install(Storage)

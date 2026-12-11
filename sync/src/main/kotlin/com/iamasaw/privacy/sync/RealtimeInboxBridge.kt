@@ -1,6 +1,5 @@
 package com.iamasaw.privacy.sync
 
-import android.R.id.message
 import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -10,6 +9,7 @@ import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.realtime.InboxEvent
 import com.iamasaw.privacy.core.network.realtime.RealtimeConnection
+import com.iamasaw.privacy.sync.work.WorkSyncScheduler
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.onEach

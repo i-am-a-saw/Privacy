@@ -1,20 +1,24 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.work
 
+import android.os.Build
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.workDataOf
-import com.iamasaw.privacy.core.model.Conversation
 import com.iamasaw.privacy.core.model.ConversationId
-import com.iamasaw.privacy.core.model.User
+import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
 import java.util.concurrent.TimeUnit
 
 object SyncWork {
     const val OWNER = "owner"
     const val CONVERSATION = "conversation"
+    const val REGISTER_DEVICE_NAME = "register-device"
+    const val NOTIFY = "notify"
+    const val MESSAGE = "message"
 
     private const val BACKOFF_SECONDS = 10L
 
@@ -26,6 +30,11 @@ object SyncWork {
     ): String = "outbox:${owner.value}:${conversation.value}"
 
     fun inboxName(owner: UserId): String = "inbox:${owner.value}"
+
+    fun pushInboxName(
+        owner: UserId,
+        messageId: MessageId,
+    ): String = "push:${owner.value}:${messageId.value}"
 
     fun outbox(
         owner: UserId,
@@ -56,6 +65,44 @@ object SyncWork {
                 TimeUnit.SECONDS,
             ).addTag(tag(owner))
             .build()
+
+    fun registerDevice(): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<RegisterDeviceWorker>()
+            .setConstraints(connected())
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                BACKOFF_SECONDS,
+                TimeUnit.SECONDS,
+            ).build()
+
+    fun pushInbox(
+        owner: UserId,
+        conversationId: ConversationId,
+        messageId: MessageId,
+        expedited: Boolean,
+    ): OneTimeWorkRequest {
+        val request =
+            OneTimeWorkRequestBuilder<InboxSyncWorker>()
+                .setInputData(
+                    workDataOf(
+                        OWNER to owner.value,
+                        CONVERSATION to conversationId.value,
+                        MESSAGE to messageId.value,
+                        NOTIFY to true,
+                    ),
+                ).setConstraints(connected())
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    BACKOFF_SECONDS,
+                    TimeUnit.SECONDS,
+                ).addTag(tag(owner))
+
+        if (expedited && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        }
+
+        return request.build()
+    }
 
     private fun connected(): Constraints =
         Constraints
