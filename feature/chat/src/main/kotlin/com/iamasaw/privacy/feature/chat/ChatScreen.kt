@@ -16,6 +16,8 @@ import androidx.paging.compose.LazyPagingItems
 import com.iamasaw.privacy.core.designsystem.component.ErrorState
 import com.iamasaw.privacy.core.designsystem.component.LoadingIndicator
 import com.iamasaw.privacy.core.model.Message
+import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.ui.ComposerBar
 import com.iamasaw.privacy.feature.chat.components.ChatMessageList
 
@@ -26,6 +28,7 @@ fun ChatScreen(
     onAction: (ChatAction) -> Unit,
     onBack: () -> Unit,
     onRetryLoading: () -> Unit,
+    onVisibleIncoming: suspend (UserId, Set<MessageId>) -> Unit,
 ) {
     Column(
         modifier =
@@ -72,6 +75,7 @@ fun ChatScreen(
                     retrying = state.retrying,
                     onRetryMessage = { onAction(ChatAction.RetryMessage(it)) },
                     modifier = Modifier.weight(1f),
+                    onVisibleIncoming = onVisibleIncoming,
                 )
 
                 state.error?.let { error ->

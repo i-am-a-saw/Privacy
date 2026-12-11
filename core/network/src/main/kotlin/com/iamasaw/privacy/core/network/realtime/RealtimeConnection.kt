@@ -1,6 +1,7 @@
 package com.iamasaw.privacy.core.network.realtime
 
 import com.iamasaw.privacy.core.network.dto.InboxMessageDto
+import com.iamasaw.privacy.core.network.dto.ReceiptUpdatedDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.realtime.Realtime
@@ -9,14 +10,12 @@ import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -82,6 +81,20 @@ class RealtimeConnection
                         }
                     }
 
+                val receipts =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        channel.broadcastFlow<ReceiptUpdatedDto>("receipt_updated").collect { event ->
+                            send(
+                                InboxEvent.ReceiptUpdated(
+                                    messageId = event.id,
+                                    conversationId = event.conversationId,
+                                    recipientId = event.userId,
+                                    isRead = event.readAt != null,
+                                ),
+                            )
+                        }
+                    }
+
                 try {
                     val joined =
                         withTimeoutOrNull(JOIN_TIMEOUT_MILLIS) {
@@ -110,6 +123,7 @@ class RealtimeConnection
                     }
                 } finally {
                     messages.cancel()
+                    receipts.cancel()
 
                     withContext(NonCancellable) {
                         withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS) {

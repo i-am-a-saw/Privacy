@@ -22,6 +22,7 @@ import com.iamasaw.privacy.core.data.repository.SendPendingResult
 import com.iamasaw.privacy.core.data.repository.chatTransaction
 import com.iamasaw.privacy.core.data.repository.isPermanentSendStatus
 import com.iamasaw.privacy.core.database.MessengerDatabase
+import com.iamasaw.privacy.core.database.entity.IncomingReceiptStateEntity
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.database.entity.SyncCursorEntity
 import com.iamasaw.privacy.core.model.ConversationId
@@ -58,6 +59,7 @@ class DefaultMessageRepository
         private val messages = database.messageDao()
         private val conversationDao = database.conversationDao()
         private val cursors = database.syncCursorDao()
+        private val incomingReceipts = database.incomingReceiptStateDao()
         private val inboxMutex = Mutex()
 
         override fun observeMessages(conversationId: ConversationId): Flow<PagingData<Message>> =
@@ -228,9 +230,17 @@ class DefaultMessageRepository
 
                             decoded.forEach { incoming ->
                                 val existing = messages.getById(incoming.id)
-                                messages.upsert(
-                                    incoming.mergeExisting(existing),
-                                )
+                                messages.upsert(incoming.mergeExisting(existing))
+
+                                if (existing == null && incoming.senderId != owner.value) {
+                                    incomingReceipts.insertIfAbsent(
+                                        IncomingReceiptStateEntity(
+                                            ownerId = owner.value,
+                                            messageId = incoming.id,
+                                            requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
+                                        ),
+                                    )
+                                }
                             }
 
                             val last = decoded.last()

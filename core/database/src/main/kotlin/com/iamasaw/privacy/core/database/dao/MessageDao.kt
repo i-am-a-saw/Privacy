@@ -24,6 +24,34 @@ interface MessageDao {
 
     @Query(
         """
+            SELECT id FROM messages
+            WHERE conversation_id = :conversationId AND sender_id <> :ownerId
+                AND server_created_at_micros IS NOT NULL AND id IN (:messageIds)
+        """,
+    )
+    suspend fun incomingIdsForReceipts(
+        ownerId: String,
+        conversationId: String,
+        messageIds: List<String>,
+    ): List<String>
+
+    @Query(
+        """
+            SELECT id FROM messages
+            WHERE sender_id = :ownerId AND status IN ('SENT', 'DELIVERED')
+                AND (:afterId IS NULL OR id > :afterId)
+            ORDER BY id
+            LIMIT :limit
+        """,
+    )
+    suspend fun outgoingIdsAwaitingReceipts(
+        ownerId: String,
+        afterId: String?,
+        limit: Int,
+    ): List<String>
+
+    @Query(
+        """
         SELECT * FROM messages WHERE conversation_id = :conversationId
         ORDER BY COALESCE(server_created_at_micros, local_created_at_micros) DESC, id DESC
     """,

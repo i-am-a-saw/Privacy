@@ -34,7 +34,9 @@ jobs:
         run: ./gradlew -p build-logic :convention:check
 
       - name: Lint, detekt, ktlint, unit tests and debug build
-        run: ./gradlew check assembleDebug
+        run: >-
+          ./gradlew check assembleDebug --max-workers=2
+          '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8'
 
       - name: Upload reports
         if: failure()

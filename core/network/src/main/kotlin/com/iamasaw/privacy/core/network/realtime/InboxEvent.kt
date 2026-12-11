@@ -7,4 +7,11 @@ sealed interface InboxEvent {
         val messageId: String,
         val conversationId: String,
     ) : InboxEvent
+
+    data class ReceiptUpdated(
+        val messageId: String,
+        val conversationId: String,
+        val recipientId: String,
+        val isRead: Boolean,
+    ) : InboxEvent
 }

@@ -53,5 +53,6 @@ fun ChatRoute(
             viewModel.onAction(ChatAction.RetryLoading)
             messages.retry()
         },
+        onVisibleIncoming = viewModel::queueVisibleReads,
     )
 }

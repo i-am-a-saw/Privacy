@@ -6,6 +6,7 @@ import com.iamasaw.privacy.core.data.repository.defaults.DefaultConversationRepo
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultLocalDataRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultMessageRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultProfileRepository
+import com.iamasaw.privacy.core.data.repository.defaults.DefaultReceiptRepository
 import dagger.Binds
 import dagger.BindsOptionalOf
 import dagger.Module
@@ -35,4 +36,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindConversationRepository(impl: DefaultConversationRepository): ConversationRepository
+
+    @Binds
+    abstract fun bindReceiptRepository(impl: DefaultReceiptRepository): ReceiptRepository
 }
