@@ -8,6 +8,8 @@ import com.iamasaw.privacy.core.network.message.MessageRemoteDataSource
 import com.iamasaw.privacy.core.network.message.SupabaseMessageRemoteDataSource
 import com.iamasaw.privacy.core.network.profile.ProfileRemoteDataSource
 import com.iamasaw.privacy.core.network.profile.SupabaseProfileRemoteDataSource
+import com.iamasaw.privacy.core.network.receipt.ReceiptRemoteDataSource
+import com.iamasaw.privacy.core.network.receipt.SupabaseReceiptRemoteDataSource
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -27,4 +29,7 @@ abstract class NetworkModule {
 
     @Binds
     abstract fun bindMessages(impl: SupabaseMessageRemoteDataSource): MessageRemoteDataSource
+
+    @Binds
+    abstract fun bindReceipt(impl: SupabaseReceiptRemoteDataSource): ReceiptRemoteDataSource
 }
