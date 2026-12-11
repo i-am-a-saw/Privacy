@@ -8,6 +8,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
+import com.iamasaw.privacy.core.data.repository.ReceiptRepository
 import com.iamasaw.privacy.core.domain.SendMessageUseCase
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
@@ -42,6 +43,7 @@ class ChatViewModel
         private val sendMessage: SendMessageUseCase,
         private val savedStateHandle: SavedStateHandle,
         private val activeConversationTracker: ActiveConversationTracker,
+        private val receipts: ReceiptRepository,
         @Assisted val key: ChatKey,
     ) : ViewModel() {
         private val conversationId = ConversationId(key.conversationId)
@@ -183,6 +185,15 @@ class ChatViewModel
                             },
                     )
                 }
+            }
+        }
+
+        internal suspend fun queueVisibleReads(
+            owner: UserId,
+            messageIds: Set<MessageId>,
+        ) {
+            if (uiState.value.ownerId == owner) {
+                receipts.queueRead(owner, conversationId, messageIds)
             }
         }
 

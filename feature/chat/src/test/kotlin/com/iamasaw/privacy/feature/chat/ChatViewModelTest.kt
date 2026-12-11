@@ -7,6 +7,8 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
+import com.iamasaw.privacy.core.data.repository.ReceiptRepository
+import com.iamasaw.privacy.core.data.repository.ReceiptUpdate
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
 import com.iamasaw.privacy.core.domain.SendMessageUseCase
 import com.iamasaw.privacy.core.model.ConversationId
@@ -187,6 +189,7 @@ private class Fixture(
     val vm =
         ChatViewModel(
             repository = messages,
+            receipts = FakeReceiptRepository,
             conversations = conversations,
             auth = FakeAuth(),
             sendMessage = SendMessageUseCase(messages),
@@ -194,6 +197,25 @@ private class Fixture(
             activeConversationTracker = ActiveConversationTracker(),
             key = ChatKey("chat"),
         )
+}
+
+private object FakeReceiptRepository : ReceiptRepository {
+    override fun observePending(owner: UserId): Flow<Boolean> = flowOf(false)
+
+    override suspend fun flush(owner: UserId): AppResult<Unit> = AppResult.Success(Unit)
+
+    override suspend fun queueRead(
+        owner: UserId,
+        conversationId: ConversationId,
+        messageIds: Set<MessageId>,
+    ): AppResult<Unit> = AppResult.Success(Unit)
+
+    override suspend fun applyUpdate(
+        owner: UserId,
+        update: ReceiptUpdate,
+    ): AppResult<Boolean> = AppResult.Success(true)
+
+    override suspend fun refreshOutgoing(owner: UserId): AppResult<Unit> = AppResult.Success(Unit)
 }
 
 private class FakeMessages : MessageRepository {
