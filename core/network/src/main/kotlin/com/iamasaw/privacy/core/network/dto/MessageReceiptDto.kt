@@ -8,5 +8,5 @@ data class MessageReceiptDto(
     @SerialName("message_id") val messageId: String,
     @SerialName("user_id") val userId: String,
     @SerialName("delivered_at") val deliveredAt: String,
-    @SerialName("read_at") val readAt: String?
+    @SerialName("read_at") val readAt: String?,
 )
