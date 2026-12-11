@@ -1,7 +1,6 @@
 package com.iamasaw.privacy.core.ui
 
 import android.content.res.Configuration
-import android.util.Log.d
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
@@ -20,6 +19,10 @@ import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UserId
 import java.time.Instant
 
+/**
+ * Previews the chat components in light and dark themes with an editable draft
+ * and examples of every outgoing message status.
+ */
 @Preview(name = "Light", widthDp = 360, showBackground = true)
 @Preview(name = "Dark", widthDp = 360, showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -40,6 +43,7 @@ private fun ChatComponentsPreview() {
     }
 }
 
+/** Creates a sample [Message] with [status] for the chat component preview. */
 private fun previewMessage(status: MessageStatus) =
     Message(
         id = MessageId(status.name),

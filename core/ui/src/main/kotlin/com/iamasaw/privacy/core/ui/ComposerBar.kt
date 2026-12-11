@@ -1,7 +1,5 @@
 package com.iamasaw.privacy.core.ui
 
-import android.R.attr.onClick
-import android.telecom.Call.Details.can
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +19,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 
+/**
+ * Displays an editable message draft. The button and keyboard action call [onSend]
+ * when [enabled] and [sendEnabled] are true and [text] contains non-whitespace characters.
+ */
 @Composable
 fun ComposerBar(
     text: String,

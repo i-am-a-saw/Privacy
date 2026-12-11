@@ -11,6 +11,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.iamasaw.privacy.core.model.MessageStatus
 
+/**
+ * Displays [status] as an icon with a localized accessibility label.
+ * Uses [tint] by default, the theme's primary color for read, and the error color for failed.
+ */
 @Composable
 internal fun MessageStatusIcon(
     status: MessageStatus,
