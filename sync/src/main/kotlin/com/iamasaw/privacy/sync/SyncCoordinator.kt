@@ -3,6 +3,7 @@ package com.iamasaw.privacy.sync
 import android.util.Log
 import androidx.work.await
 import com.iamasaw.privacy.core.data.repository.AuthRepository
+import com.iamasaw.privacy.core.data.repository.ReceiptRepository
 import com.iamasaw.privacy.core.data.usecase.SignOutState
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
@@ -12,10 +13,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
@@ -35,6 +38,7 @@ class SyncCoordinator
         private val scheduler: WorkSyncScheduler,
         private val pending: PendingMessages,
         private val bridge: RealtimeInboxBridge,
+        private val receipts: ReceiptRepository,
     ) {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -88,7 +92,14 @@ class SyncCoordinator
                         scheduler.schedule(owner, it)
                     }
 
-                    bridge.run(owner)
+                    coroutineScope {
+                        launch {
+                            receipts.observePending(owner).filter { it }.collect {
+                                scheduler.receipts(owner)
+                            }
+                        }
+                        bridge.run(owner)
+                    }
                 }.retryWhen { cause, _ ->
                     if (cause is CancellationException) {
                         return@retryWhen false

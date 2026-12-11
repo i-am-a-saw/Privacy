@@ -237,7 +237,7 @@ class DefaultMessageRepository
                                         IncomingReceiptStateEntity(
                                             ownerId = owner.value,
                                             messageId = incoming.id,
-                                            requestedLevel = DELIVERED_RECEIPT_LEVEL,
+                                            requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
                                         ),
                                     )
                                 }
@@ -351,6 +351,5 @@ class DefaultMessageRepository
 
         private companion object {
             const val PAGE_SIZE = 100
-            const val DELIVERED_RECEIPT_LEVEL = 1
         }
     }

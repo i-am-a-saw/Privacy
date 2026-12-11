@@ -42,8 +42,13 @@ class WorkSyncScheduler
                 ).await()
         }
 
-        suspend fun cancel(owner: UserId) {
-            work.cancelAllWorkByTag(SyncWork.tag(owner)).await()
+        suspend fun receipts(owner: UserId) {
+            work
+                .enqueueUniqueWork(
+                    SyncWork.receiptsName(owner),
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    SyncWork.receipts(owner),
+                ).await()
         }
 
         fun registerDevice(): Operation =
@@ -66,4 +71,8 @@ class WorkSyncScheduler
                     ExistingWorkPolicy.KEEP,
                     SyncWork.pushInbox(owner, conversationId, messageId, expedited),
                 )
+
+        suspend fun cancel(owner: UserId) {
+            work.cancelAllWorkByTag(SyncWork.tag(owner)).await()
+        }
     }

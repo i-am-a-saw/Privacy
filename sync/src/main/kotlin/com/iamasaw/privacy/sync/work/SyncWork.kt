@@ -36,6 +36,8 @@ object SyncWork {
         messageId: MessageId,
     ): String = "push:${owner.value}:${messageId.value}"
 
+    fun receiptsName(owner: UserId): String = "receipts:${owner.value}"
+
     fun outbox(
         owner: UserId,
         conversation: ConversationId,
@@ -103,6 +105,17 @@ object SyncWork {
 
         return request.build()
     }
+
+    fun receipts(owner: UserId): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<SendReceiptWorker>()
+            .setInputData(workDataOf(OWNER to owner.value))
+            .setConstraints(connected())
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                BACKOFF_SECONDS,
+                TimeUnit.SECONDS,
+            ).addTag(tag(owner))
+            .build()
 
     private fun connected(): Constraints =
         Constraints
