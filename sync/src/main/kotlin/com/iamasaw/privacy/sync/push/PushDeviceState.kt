@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.push
 
 import android.content.Context
 import androidx.core.content.edit

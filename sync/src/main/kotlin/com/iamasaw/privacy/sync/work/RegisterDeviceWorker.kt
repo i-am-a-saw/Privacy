@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.work
 
 import android.content.Context
 import android.util.Log
@@ -6,7 +6,9 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.google.firebase.messaging.FirebaseMessaging
-import com.iamasaw.privacy.core.network.SupabaseDeviceRemoteDataSource
+import com.iamasaw.privacy.core.network.device.SupabaseDeviceRemoteDataSource
+import com.iamasaw.privacy.sync.SyncSession
+import com.iamasaw.privacy.sync.push.PushDeviceState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.tasks.await

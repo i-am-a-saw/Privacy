@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.network
+package com.iamasaw.privacy.core.network.auth
 
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.StateFlow

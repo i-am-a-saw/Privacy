@@ -7,6 +7,7 @@ import com.iamasaw.privacy.core.data.usecase.SignOutState
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.work.WorkSyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable

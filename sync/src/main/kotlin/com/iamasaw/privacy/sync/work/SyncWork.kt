@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.work
 
 import android.os.Build
 import androidx.work.BackoffPolicy

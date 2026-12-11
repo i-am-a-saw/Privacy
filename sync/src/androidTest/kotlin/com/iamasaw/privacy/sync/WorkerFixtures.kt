@@ -8,6 +8,7 @@ import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.push.InboxNotification
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 

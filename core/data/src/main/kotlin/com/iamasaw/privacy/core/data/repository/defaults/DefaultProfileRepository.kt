@@ -5,7 +5,7 @@ import com.iamasaw.privacy.core.data.mapper.runCatchingApp
 import com.iamasaw.privacy.core.data.mapper.toUser
 import com.iamasaw.privacy.core.data.repository.ProfileRepository
 import com.iamasaw.privacy.core.model.User
-import com.iamasaw.privacy.core.network.ProfileRemoteDataSource
+import com.iamasaw.privacy.core.network.profile.ProfileRemoteDataSource
 import javax.inject.Inject
 import javax.inject.Singleton
 

@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.network
+package com.iamasaw.privacy.core.network.device
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest

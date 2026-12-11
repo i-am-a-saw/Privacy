@@ -4,8 +4,8 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
-import com.iamasaw.privacy.sync.PushDeviceState
-import com.iamasaw.privacy.sync.WorkSyncScheduler
+import com.iamasaw.privacy.sync.push.PushDeviceState
+import com.iamasaw.privacy.sync.work.WorkSyncScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 import javax.inject.Inject

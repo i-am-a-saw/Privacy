@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.work
 
 import android.content.Context
 import androidx.work.ExistingWorkPolicy
@@ -9,7 +9,7 @@ import com.iamasaw.privacy.core.data.repository.OutboxScheduler
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
-import com.iamasaw.privacy.sync.SyncWork.REGISTER_DEVICE_NAME
+import com.iamasaw.privacy.sync.work.SyncWork.REGISTER_DEVICE_NAME
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 

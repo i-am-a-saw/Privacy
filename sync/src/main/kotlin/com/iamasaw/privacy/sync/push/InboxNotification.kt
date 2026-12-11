@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.push
 
 import com.iamasaw.privacy.core.database.dao.ConversationDao
 import com.iamasaw.privacy.core.database.dao.MessageDao
@@ -9,6 +9,7 @@ import com.iamasaw.privacy.core.notifications.ActiveConversationTracker
 import com.iamasaw.privacy.core.notifications.ConversationNotification
 import com.iamasaw.privacy.core.notifications.MessageNotifier
 import com.iamasaw.privacy.core.notifications.NotificationMessage
+import com.iamasaw.privacy.sync.SyncSession
 import javax.inject.Inject
 
 fun interface InboxNotification {

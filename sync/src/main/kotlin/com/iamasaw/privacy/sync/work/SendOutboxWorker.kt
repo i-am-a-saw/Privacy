@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.sync
+package com.iamasaw.privacy.sync.work
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
@@ -8,6 +8,8 @@ import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.PendingMessages
+import com.iamasaw.privacy.sync.SyncSession
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 

@@ -1,9 +1,13 @@
-package com.iamasaw.privacy.core.network
+package com.iamasaw.privacy.core.network.di
 
+import com.iamasaw.privacy.core.network.auth.AuthRemoteDataSource
+import com.iamasaw.privacy.core.network.auth.SupabaseAuthRemoteDataSource
 import com.iamasaw.privacy.core.network.conversation.ConversationRemoteDataSource
 import com.iamasaw.privacy.core.network.conversation.SupabaseConversationRemoteDataSource
 import com.iamasaw.privacy.core.network.message.MessageRemoteDataSource
 import com.iamasaw.privacy.core.network.message.SupabaseMessageRemoteDataSource
+import com.iamasaw.privacy.core.network.profile.ProfileRemoteDataSource
+import com.iamasaw.privacy.core.network.profile.SupabaseProfileRemoteDataSource
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
