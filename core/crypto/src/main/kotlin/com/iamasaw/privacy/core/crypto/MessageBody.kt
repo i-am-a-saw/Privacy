@@ -5,6 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
 
+/** The serializable message body containing its [type], [text], and client creation time [clientTime]. */
 @SuppressLint("UnsafeOptInUsageError")
 @Serializable
 data class MessageBody(

@@ -1,5 +1,6 @@
 package com.iamasaw.privacy.core.crypto
 
+/** Looks up message ciphers by suite. Each suite may be registered only once. */
 class CipherRegistry(
     ciphers: List<MessageCipher>,
 ) {
@@ -11,6 +12,11 @@ class CipherRegistry(
         }
     }
 
+    /**
+     * Returns the cipher registered for [suite].
+     *
+     * @throws IllegalArgumentException if the suite is unregistered.
+     * */
     fun forSuite(suite: CipherSuite): MessageCipher =
         requireNotNull(ciphersBySuite[suite]) {
             "Unsupported cipher suite: ${suite.value}"
