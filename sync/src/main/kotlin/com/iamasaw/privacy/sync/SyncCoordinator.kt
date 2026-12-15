@@ -94,7 +94,7 @@ class SyncCoordinator
 
                     coroutineScope {
                         launch {
-                            receipts.observePending(owner).filter { it }.collect {
+                            receipts.observeHasPending(owner).filter { it }.collect {
                                 scheduler.receipts(owner)
                             }
                         }

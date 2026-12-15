@@ -19,6 +19,18 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implements [ReceiptRepository] using Room and Supabase. On the recipient's
+ * device, stores requested and acknowledged receipt levels per account and
+ * message. Sends up to 100 IDs of the same level per request and records the
+ * acknowledged level after success. A read requested while delivery is in
+ * flight stays pending.
+ *
+ * On the sender's device, matches receipts to outgoing messages and their
+ * recipients. Advances local status only when the transition is allowed, so a
+ * late delivery receipt leaves a read message as read. Fetches current server
+ * receipts for sent and delivered messages during reconnect catch-up.
+ * */
 @Singleton
 class DefaultReceiptRepository
     @Inject
@@ -31,7 +43,7 @@ class DefaultReceiptRepository
         private val messages = database.messageDao()
         private val conversations = database.conversationDao()
 
-        override fun observePending(owner: UserId): Flow<Boolean> = queue.observePending(owner.value)
+        override fun observeHasPending(owner: UserId): Flow<Boolean> = queue.observePending(owner.value)
 
         override suspend fun flush(owner: UserId): AppResult<Unit> =
             runCatchingApp {

@@ -5,6 +5,7 @@ import com.iamasaw.privacy.core.model.SessionState.SignedIn
 import com.iamasaw.privacy.core.model.UserId
 import io.github.jan.supabase.auth.status.SessionStatus
 
+/** Maps the backend session to app state. Initialization and refresh failure both produce [SessionState.Loading]. */
 fun SessionStatus.toSessionState(): SessionState =
     when (this) {
         SessionStatus.Initializing -> {

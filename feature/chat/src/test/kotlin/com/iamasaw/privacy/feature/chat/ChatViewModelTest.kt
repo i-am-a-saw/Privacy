@@ -200,7 +200,7 @@ private class Fixture(
 }
 
 private object FakeReceiptRepository : ReceiptRepository {
-    override fun observePending(owner: UserId): Flow<Boolean> = flowOf(false)
+    override fun observeHasPending(owner: UserId): Flow<Boolean> = flowOf(false)
 
     override suspend fun flush(owner: UserId): AppResult<Unit> = AppResult.Success(Unit)
 

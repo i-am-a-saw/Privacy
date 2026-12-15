@@ -11,6 +11,7 @@ import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.ConversationDto
 import java.time.Instant
 
+/** Converts this stored message to a [Message] with typed IDs and timestamps. */
 internal fun MessageEntity.toMessage(): Message =
     Message(
         id = MessageId(id),
@@ -22,6 +23,7 @@ internal fun MessageEntity.toMessage(): Message =
         serverCreatedAt = serverCreatedAtMicros?.toInstantFromMicros(),
     )
 
+/** Converts a direct conversation to a local row using the profile of the participant other than [owner]. */
 internal fun ConversationDto.toEntity(owner: UserId): ConversationEntity {
     require(type == "direct") {
         "Only direct conversations are supported"
@@ -43,6 +45,7 @@ internal fun ConversationDto.toEntity(owner: UserId): ConversationEntity {
     )
 }
 
+/** Preserves the local timestamp, unread flag, and any delivered or read status from [existing]. */
 internal fun MessageEntity.mergeExisting(existing: MessageEntity?): MessageEntity =
     if (existing == null) {
         this

@@ -12,21 +12,26 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Delegates authentication to the remote source and exposes app session states and errors. */
 @Singleton
 class DefaultAuthRepository
     @Inject
     constructor(
         private val remote: AuthRemoteDataSource,
     ) : AuthRepository {
+        /** Emits mapped session state, skipping consecutive duplicates. */
         override val sessionState: Flow<SessionState> =
             remote.sessionStatus.map { it.toSessionState() }.distinctUntilChanged()
 
+        /** Requests a sign-in code for [phone] through the remote Auth service. */
         override suspend fun requestCode(phone: String): AppResult<Unit> = runCatchingApp { remote.requestCode(phone) }
 
+        /** Submits [code] for [phone] to the remote Auth service and maps any failure. */
         override suspend fun verifyCode(
             phone: String,
             code: String,
         ): AppResult<Unit> = runCatchingApp { remote.verifyCode(phone, code) }
 
+        /** Delegates sign-out to the remote Auth source and wraps the outcome in [AppResult]. */
         override suspend fun signOut(): AppResult<Unit> = runCatchingApp { remote.signOut() }
     }
