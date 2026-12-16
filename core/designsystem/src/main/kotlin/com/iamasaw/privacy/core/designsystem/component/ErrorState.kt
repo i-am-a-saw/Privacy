@@ -11,6 +11,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.iamasaw.privacy.core.designsystem.R
 
+/**
+ * Shows an error [message] in a centered layout and adds a Retry button
+ * when the caller supplies [onRetry].
+ */
 @Composable
 fun ErrorState(
     message: String,

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.iamasaw.privacy.core.designsystem.theme.MessengerTheme
 
+/** Displays [text] on a Material button and calls [onClick] when tapped while [enabled]. */
 @Composable
 fun MessengerButton(
     text: String,
@@ -20,6 +21,7 @@ fun MessengerButton(
     }
 }
 
+/** Previews the same button in the app's light and dark themes. */
 @Preview(name = "Light")
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
