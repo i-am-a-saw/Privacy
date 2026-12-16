@@ -19,7 +19,7 @@ import javax.inject.Singleton
 
 /** Observes cached chat summaries and resolves direct chats through the server. */
 @Singleton
-class  DefaultConversationRepository
+class DefaultConversationRepository
     @Inject
     internal constructor(
         private val database: MessengerDatabase,

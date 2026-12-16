@@ -359,7 +359,7 @@ class DefaultMessageRepository
             }
         }
 
-       /** Holds the page size used by local history and inbox sync. */
+        /** Holds the page size used by local history and inbox sync. */
         private companion object {
             const val PAGE_SIZE = 100
         }
