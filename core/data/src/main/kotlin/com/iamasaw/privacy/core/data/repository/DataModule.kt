@@ -1,6 +1,7 @@
 package com.iamasaw.privacy.core.data.repository
 
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultAuthRepository
+import com.iamasaw.privacy.core.data.repository.defaults.DefaultChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultContactRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultConversationRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultLocalDataRepository
@@ -16,6 +17,7 @@ import dagger.hilt.components.SingletonComponent
 /**
  * Installs the app's repository bindings in Hilt's [SingletonComponent].
  * Declares the outbox scheduler optional so the sync module can supply it.
+ * Binds repository interfaces and optional data-layer dependencies for the app
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -54,4 +56,8 @@ abstract class DataModule {
     /** Binds [impl] as the [ReceiptRepository] for sending receipts and updating outgoing message status. */
     @Binds
     abstract fun bindReceiptRepository(impl: DefaultReceiptRepository): ReceiptRepository
+
+    /** Binds chat Presence requests to the Realtime-backed repository. */
+    @Binds
+    abstract fun bindChatPresence(impl: DefaultChatPresenceRepository): ChatPresenceRepository
 }
