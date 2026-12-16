@@ -9,10 +9,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 
 private const val DATABASE_NAME = "messenger.db"
 
-/** Builds the app's Room database with bundled SQLite and the migrations required to preserve existing data during upgrades. */
+/** Builds the app's Room database with bundled SQLite and the migrations required
+ * to preserve existing data during upgrades. */
 object MessengerDatabaseFactory {
-
-    /** Builds the database file identified by [name] using the application context from [context]. Room runs asynchronous queries on [queryDispatcher]. */
+    /** Builds the database file identified by [name] using the application context from [context].
+     * Room runs asynchronous queries on [queryDispatcher]. */
     fun create(
         context: Context,
         queryDispatcher: CoroutineDispatcher,
