@@ -30,7 +30,10 @@ interface ReceiptRepository {
         messageIds: Set<MessageId>,
     ): AppResult<Unit>
 
-    /** Applies [update] to a matching outgoing message. A successful false asks the caller to sync the message and retry. */
+    /**
+     * Applies [update] to a matching outgoing message. A successful `false` asks
+     * the caller to sync the message and retry.
+     */
     suspend fun applyUpdate(
         owner: UserId,
         update: ReceiptUpdate,

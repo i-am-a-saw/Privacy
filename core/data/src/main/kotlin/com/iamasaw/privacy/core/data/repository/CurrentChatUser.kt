@@ -15,7 +15,10 @@ internal class CurrentChatUser
         private val auth: AuthRepository,
         private val signOut: SignOutUseCase,
     ) {
-        /** Waits for authentication to resolve and returns the signed-in user ID. Cancels if the session is unavailable. */
+        /**
+         * Waits for authentication to resolve and returns the signed-in user ID.
+         * Cancels if the session is unavailable.
+         */
         suspend fun requireId(): UserId {
             requireReady()
 

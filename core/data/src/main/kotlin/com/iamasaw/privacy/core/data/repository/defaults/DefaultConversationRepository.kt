@@ -34,7 +34,10 @@ class DefaultConversationRepository
                 rows.map { it.toConversation() }
             }
 
-        /** Gets or creates the chat with [otherUserId], verifies the peer, and caches the conversation before returning its ID. */
+        /**
+         * Gets or creates the chat with [otherUserId], verifies the peer, and caches
+         * the conversation before returning its ID.
+         */
         override suspend fun startDirectChat(otherUserId: UserId): AppResult<ConversationId> =
             runCatchingApp {
                 val owner = currentUser.requireId()

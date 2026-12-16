@@ -78,7 +78,10 @@ class DefaultMessageRepository
                 page.map { it.toMessage() }
             }
 
-        /** Saves [text] with a new ID and a timestamp that preserves send order in [conversationId], then requests an outbox run. */
+        /**
+         * Saves [text] with a new ID and a timestamp that preserves send order in
+         * [conversationId], then requests an outbox run.
+         */
         override suspend fun enqueueOutgoing(
             conversationId: ConversationId,
             text: String,
@@ -128,7 +131,10 @@ class DefaultMessageRepository
                 id
             }
 
-        /** Sends the stored row for [messageId] using its original ID and merges the server acknowledgement into Room. */
+        /**
+         * Sends the stored row for [messageId] using its original ID and merges
+         * the server acknowledgement into Room.
+         */
         override suspend fun sendPending(messageId: MessageId): SendPendingResult {
             var permanentlyFailed = false
 
@@ -195,7 +201,10 @@ class DefaultMessageRepository
             }
         }
 
-        /** Fetches pages after the saved cursor and commits messages, new delivery receipts, and cursor progress together. */
+        /**
+         * Fetches pages after the saved cursor and commits messages, new delivery
+         * receipts, and cursor progress together.
+         */
         override suspend fun syncInbox(): AppResult<Unit> =
             inboxMutex.withLock {
                 runCatchingApp {
@@ -324,7 +333,10 @@ class DefaultMessageRepository
                 }
             }
 
-        /** Requests an outbox run when a scheduler is available. Logs failures so the saved message can be retried later. */
+        /**
+         * Requests an outbox run when a scheduler is available. Logs failures so
+         * the saved message can be retried later.
+         */
         private suspend fun scheduleOutbox(
             owner: UserId,
             conversationId: ConversationId,

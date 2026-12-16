@@ -40,7 +40,10 @@ internal class MessagePayloadMapper
             )
         }
 
-        /** Decodes [message] using its declared suite and marks the local row unread when the sender differs from [owner]. */
+        /**
+         * Decodes [message] using its declared suite and marks the local row unread
+         * when the sender differs from [owner].
+         */
         fun incoming(
             message: MessageDto,
             owner: UserId,
