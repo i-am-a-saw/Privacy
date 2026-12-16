@@ -7,9 +7,11 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
+/** Installs the production [Clock] binding in Hilt's application component. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ClockModule {
+    /** Uses [DefaultClock] wherever a [Clock] is injected. */
     @Binds
     abstract fun bindsClock(clock: DefaultClock): Clock
 }

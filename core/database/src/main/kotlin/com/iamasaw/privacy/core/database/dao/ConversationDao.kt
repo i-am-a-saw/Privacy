@@ -7,14 +7,20 @@ import com.iamasaw.privacy.core.database.entity.ConversationEntity
 import com.iamasaw.privacy.core.database.entity.ConversationSummary
 import kotlinx.coroutines.flow.Flow
 
+/** Stores cached direct conversations and derives chat list summaries from their messages. */
 @Dao
 interface ConversationDao {
+    /** Inserts [conversation] or updates its cached metadata if its ID already exists. */
     @Upsert
     suspend fun upsert(conversation: ConversationEntity)
 
+    /** Returns the cached conversation for [id], or null when it has no local row. */
     @Query("SELECT * FROM conversations WHERE id = :id")
     suspend fun getById(id: String): ConversationEntity?
 
+    /** Emits conversations with their latest message preview and local unread count.
+     * Orders them by latest message time, falling back to conversation creation time
+     * for empty chats. */
     @Query(
         """
         SELECT c.*,

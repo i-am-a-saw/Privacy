@@ -4,7 +4,11 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+/** Upgrades version 1 to version 2 by adding chat storage and inbox sync cursors
+ * while preserving saved contacts. */
 object Migration1to2 : Migration(1, 2) {
+    /** Creates the conversations, messages, and sync cursor tables on [connection],
+     * along with the message index for conversation lookups. */
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL(
             """

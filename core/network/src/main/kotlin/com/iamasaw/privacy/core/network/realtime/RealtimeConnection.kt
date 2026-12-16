@@ -28,12 +28,20 @@ import okio.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Manages the connection to the signed-in user's private Supabase Realtime inbox. Emits a ready event
+ * after joining, then forwards new-message and receipt broadcasts to the sync layer.
+ */
 @Singleton
 class RealtimeConnection
     @Inject
     constructor(
         private val client: SupabaseClient,
     ) {
+        /**
+         * Opens an inbox subscription when collected. Uses the current authenticated user and retries
+         * I/O failures with an increasing delay. A successful connection resets the retry count.
+         */
         fun events(): Flow<InboxEvent> =
             flow {
                 client.auth.awaitInitialization()
@@ -58,6 +66,10 @@ class RealtimeConnection
                 )
             }
 
+        /**
+         * Subscribes to the private inbox for [userId] and converts its broadcasts into [InboxEvent]
+         * values. Removes the channel when the session ends.
+         */
         private fun inboxSession(userId: String): Flow<InboxEvent> =
             channelFlow {
                 if (client.auth.currentUserOrNull()?.id != userId) {
@@ -133,12 +145,17 @@ class RealtimeConnection
                 }
             }
 
+        /** Holds the time limits for joining the private inbox and removing its channel. */
         private companion object {
             const val JOIN_TIMEOUT_MILLIS = 15_000L
             const val CLEANUP_TIMEOUT_MILLIS = 5_000L
         }
     }
 
+/**
+ * Returns the delay for retry [attempt] in milliseconds. Starts at one second, doubles for successive
+ * failures, and reaches a maximum of 30 seconds.
+ */
 @Suppress("MagicNumber")
 internal fun reconnectDelayMillis(attempt: Long): Long {
     val exponent = attempt.coerceIn(0, 5).toInt()

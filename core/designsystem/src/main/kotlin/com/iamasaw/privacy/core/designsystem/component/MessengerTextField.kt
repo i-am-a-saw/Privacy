@@ -5,6 +5,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
+/**
+ * Shows [value] in a single-line outlined field with [label]. Sends edits to
+ * [onValueChange] and shows [errorMessage] below the field when supplied.
+ */
 @Composable
 fun MessengerTextField(
     value: String,

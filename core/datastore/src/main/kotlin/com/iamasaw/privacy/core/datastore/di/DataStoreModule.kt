@@ -14,9 +14,14 @@ private val Context.devicePreferences by preferencesDataStore(
     name = "device_preferences",
 )
 
+/** Registers one shared [DevicePreferences] instance for the app through Hilt. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DataStoreModule {
+    /**
+     * Creates [DevicePreferences] using the DataStore named `device_preferences`
+     * attached to the application [context].
+     */
     @Provides
     @Singleton
     fun provideDevicePreferences(

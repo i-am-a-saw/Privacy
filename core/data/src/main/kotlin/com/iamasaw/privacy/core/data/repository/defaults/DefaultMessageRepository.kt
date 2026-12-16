@@ -43,6 +43,7 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Stores chat history and the outbox in Room, sends pending messages, and syncs inbox pages from the server. */
 @Singleton
 @Suppress("LongParameterList")
 class DefaultMessageRepository
@@ -62,6 +63,7 @@ class DefaultMessageRepository
         private val incomingReceipts = database.incomingReceiptStateDao()
         private val inboxMutex = Mutex()
 
+        /** Loads [conversationId]'s history through Room paging and maps rows to [Message] values. */
         override fun observeMessages(conversationId: ConversationId): Flow<PagingData<Message>> =
             Pager(
                 config =
@@ -76,6 +78,10 @@ class DefaultMessageRepository
                 page.map { it.toMessage() }
             }
 
+        /**
+         * Saves [text] with a new ID and a timestamp that preserves send order in
+         * [conversationId], then requests an outbox run.
+         */
         override suspend fun enqueueOutgoing(
             conversationId: ConversationId,
             text: String,
@@ -125,6 +131,10 @@ class DefaultMessageRepository
                 id
             }
 
+        /**
+         * Sends the stored row for [messageId] using its original ID and merges
+         * the server acknowledgement into Room.
+         */
         override suspend fun sendPending(messageId: MessageId): SendPendingResult {
             var permanentlyFailed = false
 
@@ -191,6 +201,10 @@ class DefaultMessageRepository
             }
         }
 
+        /**
+         * Fetches pages after the saved cursor and commits messages, new delivery
+         * receipts, and cursor progress together.
+         */
         override suspend fun syncInbox(): AppResult<Unit> =
             inboxMutex.withLock {
                 runCatchingApp {
@@ -264,6 +278,7 @@ class DefaultMessageRepository
                 }
             }
 
+        /** Fetches and upserts server conversations for [owner] after checking that the session is still current. */
         private suspend fun refreshConversations(owner: UserId) {
             val rows =
                 conversations.fetchMyConversations().map {
@@ -278,6 +293,7 @@ class DefaultMessageRepository
             }
         }
 
+        /** Moves a failed [messageId] in [conversationId] back to pending and requests an outbox run. */
         override suspend fun retryOutgoing(
             conversationId: ConversationId,
             messageId: MessageId,
@@ -305,6 +321,7 @@ class DefaultMessageRepository
                 Unit
             }
 
+        /** Resets the local unread flags for the cached [conversationId]. */
         override suspend fun markConversationRead(conversationId: ConversationId): AppResult<Unit> =
             runCatchingApp {
                 val owner = currentUser.requireId()
@@ -316,6 +333,10 @@ class DefaultMessageRepository
                 }
             }
 
+        /**
+         * Requests an outbox run when a scheduler is available. Logs failures so
+         * the saved message can be retried later.
+         */
         private suspend fun scheduleOutbox(
             owner: UserId,
             conversationId: ConversationId,
@@ -333,6 +354,7 @@ class DefaultMessageRepository
             }
         }
 
+        /** Marks [row] as failed if it is still pending and [owner] is still the authenticated account. */
         private suspend fun markFailed(
             row: MessageEntity,
             owner: UserId,
@@ -349,6 +371,7 @@ class DefaultMessageRepository
             }
         }
 
+        /** Holds the page size used by local history and inbox sync. */
         private companion object {
             const val PAGE_SIZE = 100
         }

@@ -4,6 +4,8 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
+/** A profile saved as a contact on this device. The remote [userId] is the primary key,
+ * so saving the same user updates the existing contact. */
 @Entity(tableName = "contacts")
 data class ContactEntity(
     @PrimaryKey

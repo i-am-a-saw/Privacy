@@ -4,6 +4,8 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
+/** A cached direct conversation with its server [id], peer profile fields,
+ * and creation time in epoch microseconds. */
 @Entity(tableName = "conversations")
 data class ConversationEntity(
     @PrimaryKey val id: String,

@@ -23,6 +23,10 @@ import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageContent
 import com.iamasaw.privacy.core.model.MessageStatus
 
+/**
+ * Displays [message] with [timeLabel] and adds a status icon for outgoing messages.
+ * Tapping a failed outgoing bubble calls [onRetry] when provided.
+ */
 @Composable
 fun MessageBubble(
     message: Message,

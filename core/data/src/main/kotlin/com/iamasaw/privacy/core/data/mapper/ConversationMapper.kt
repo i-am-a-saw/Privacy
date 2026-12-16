@@ -6,6 +6,7 @@ import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.User
 import com.iamasaw.privacy.core.model.UserId
 
+/** Converts a stored chat summary to a [Conversation] with its peer, preview, and unread count. */
 internal fun ConversationSummary.toConversation(): Conversation =
     Conversation(
         id = ConversationId(conversation.id),

@@ -13,12 +13,14 @@ import com.iamasaw.privacy.core.network.dto.MessageInsertDto
 import java.time.Instant
 import javax.inject.Inject
 
+/** Converts between local message rows and server payloads using the message body codec and cipher registry. */
 internal class MessagePayloadMapper
     @Inject
     constructor(
         private val codec: MessageBodyCodec,
         private val ciphers: CipherRegistry,
     ) {
+        /** Builds a server insert from [message], preserving its ID and encoding its text and client timestamp. */
         fun outgoing(message: MessageEntity): MessageInsertDto {
             val cipher = ciphers.forSuite(CipherSuite.NONE_V0)
 
@@ -38,6 +40,10 @@ internal class MessagePayloadMapper
             )
         }
 
+        /**
+         * Decodes [message] using its declared suite and marks the local row unread
+         * when the sender differs from [owner].
+         */
         fun incoming(
             message: MessageDto,
             owner: UserId,

@@ -10,6 +10,7 @@ import com.iamasaw.privacy.core.model.User
 import com.iamasaw.privacy.core.model.UserId
 import java.time.Instant
 
+/** Creates a [User] for tests with defaults for the ID, username, display name, and avatar path. */
 fun testUser(
     id: String = "user-alice",
     username: String = "alice",
@@ -22,6 +23,7 @@ fun testUser(
     avatarPath = avatarPath,
 )
 
+/** Creates a [Conversation] for tests. Defaults to an empty chat with Bob and zero unread messages. */
 fun testConversation(
     id: String = "conversation-1",
     peer: User = testUser(id = "user-bob", username = "bob", displayName = "Bob"),
@@ -36,6 +38,10 @@ fun testConversation(
     unreadCount = unreadCount,
 )
 
+/**
+ * Creates a text [Message] for tests with configurable IDs, text, and status.
+ * Defaults to pending and sets a fixed local creation time and a null server creation time.
+ */
 fun testMessage(
     id: String = "message-1",
     text: String = "Hello",

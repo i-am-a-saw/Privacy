@@ -9,11 +9,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import javax.inject.Inject
 
+/**
+ * Sends delivery and read acknowledgements through the Supabase receipt function and reads stored
+ * receipts for message status updates.
+ */
 class SupabaseReceiptRemoteDataSource
     @Inject
     constructor(
         private val client: SupabaseClient,
     ) : ReceiptRemoteDataSource {
+        /**
+         * Calls ack_messages with [messageIds] and [kind]. Supabase uses the authenticated account as
+         * the recipient and checks whether that account may acknowledge each message.
+         */
         override suspend fun acknowledge(
             messageIds: List<String>,
             kind: String,
@@ -28,6 +36,10 @@ class SupabaseReceiptRemoteDataSource
             )
         }
 
+        /**
+         * Queries the receipt table for rows whose message ID is in [messageIds]. Returns an empty
+         * list immediately when no IDs are supplied.
+         */
         override suspend fun fetchForMessage(messageIds: List<String>): List<MessageReceiptDto> =
             if (messageIds.isEmpty()) {
                 emptyList()

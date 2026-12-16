@@ -15,6 +15,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
+/**
+ * Displays a circular avatar with up to two initials from [displayName].
+ * Uses [description] as the accessibility label when provided.
+ */
 @Composable
 fun Avatar(
     displayName: String,

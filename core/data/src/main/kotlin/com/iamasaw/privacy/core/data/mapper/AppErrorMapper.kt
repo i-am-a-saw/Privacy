@@ -26,6 +26,7 @@ private val RATE_LIMIT_CODES =
 private const val UNIQUE_VIOLATION = "23505"
 private const val TOO_MANY_REQUESTS_STATUS_CODE = 429
 
+/** Converts this exception to an [AppError] so that the rest of the app can handle it. */
 fun Throwable.toAppError(): AppError =
     when (this) {
         is AuthRestException -> {
@@ -53,6 +54,7 @@ fun Throwable.toAppError(): AppError =
         }
     }
 
+/** Maps an Auth error code and HTTP status to an invalid code, rate limit, or unknown error. */
 internal fun mapAuthError(
     errorCode: AuthErrorCode?,
     statusCode: Int,
@@ -64,6 +66,7 @@ internal fun mapAuthError(
         else -> AppError.Unknown()
     }
 
+/** Maps a PostgREST unique violation to a taken username and HTTP 429 to a rate limit. */
 internal fun mapPostgrestError(
     code: String?,
     statusCode: Int,
@@ -74,6 +77,7 @@ internal fun mapPostgrestError(
         else -> AppError.Unknown()
     }
 
+/** Runs [block] and wraps its result or failure in [AppResult]. Rethrows coroutine cancellation. */
 suspend inline fun <T> runCatchingApp(block: suspend () -> T): AppResult<T> =
     try {
         AppResult.Success(block())
