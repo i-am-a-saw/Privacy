@@ -15,6 +15,7 @@ import com.iamasaw.privacy.core.database.entity.SyncCursorEntity
 
 internal const val RECEIPT_SCHEMA_VERSION = 3
 
+/** The Room database for contacts, conversations, messages, inbox cursors, and pending receipt state on this device. */
 @Database(
     entities = [
         ContactEntity::class,
@@ -27,13 +28,18 @@ internal const val RECEIPT_SCHEMA_VERSION = 3
     exportSchema = true,
 )
 abstract class MessengerDatabase : RoomDatabase() {
+    /** Returns the DAO for saved contacts. */
     abstract fun contactDao(): ContactDao
 
+    /** Returns the DAO for cached conversations and chat list summaries. */
     abstract fun conversationDao(): ConversationDao
 
+    /** Returns the DAO for message history, pending sends, and unread state. */
     abstract fun messageDao(): MessageDao
 
+    /** Returns the DAO for each account's saved inbox sync position. */
     abstract fun syncCursorDao(): SyncCursorDao
 
+    /** Returns the DAO that tracks delivery and read receipts this device needs to send. */
     abstract fun incomingReceiptStateDao(): IncomingReceiptStateDao
 }

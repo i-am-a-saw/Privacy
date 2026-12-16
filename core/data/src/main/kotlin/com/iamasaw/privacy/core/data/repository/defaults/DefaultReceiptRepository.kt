@@ -43,7 +43,7 @@ class DefaultReceiptRepository
         private val messages = database.messageDao()
         private val conversations = database.conversationDao()
 
-        override fun observeHasPending(owner: UserId): Flow<Boolean> = queue.observePending(owner.value)
+        override fun observeHasPending(owner: UserId): Flow<Boolean> = queue.observeHasPending(owner.value)
 
         override suspend fun flush(owner: UserId): AppResult<Unit> =
             runCatchingApp {

@@ -7,11 +7,17 @@ import androidx.room3.Query
 import com.iamasaw.privacy.core.database.entity.IncomingReceiptStateEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Persists the recipient's receipt queue in Room. A request remains
+ * pending until the server-acknowledged level catches up with the requested level. */
 @Dao
 interface IncomingReceiptStateDao {
+    /** Adds [receipt] when the account and message pair has no row yet.
+     * An existing row keeps its requested and acknowledged levels. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(receipt: IncomingReceiptStateEntity)
 
+    /** Emits whether any receipt for [ownerId] has a requested level above
+     * its acknowledged level. The sync layer uses this to schedule receipt work. */
     @Query(
         """
             SELECT EXISTS (
@@ -20,8 +26,10 @@ interface IncomingReceiptStateDao {
             )
         """,
     )
-    fun observePending(ownerId: String): Flow<Boolean>
+    fun observeHasPending(ownerId: String): Flow<Boolean>
 
+    /** Returns up to [limit] pending receipts for [ownerId], highest requested level first
+     * and then by message ID. This lets the sender batch receipts of the same kind. */
     @Query(
         """
             SELECT * FROM incoming_receipt_state
@@ -35,6 +43,8 @@ interface IncomingReceiptStateDao {
         limit: Int,
     ): List<IncomingReceiptStateEntity>
 
+    /** Raises the requested level to [level] for existing [messageIds] belonging to [ownerId].
+     * Rows already at that level or higher are left as they are. */
     @Query(
         """
             UPDATE incoming_receipt_state SET requested_level = :level
@@ -48,6 +58,9 @@ interface IncomingReceiptStateDao {
         level: Int,
     )
 
+    /** Records [level] for [ownerId]'s [messageIds] after server acknowledgement.
+     * Only advances the stored level and never exceeds the requested level.
+     * A newer read request can stay pending after delivery succeeds. */
     @Query(
         """
         UPDATE incoming_receipt_state SET acknowledged_level = :level

@@ -6,6 +6,10 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
+/** A Room row for a cached or pending message. Both creation timestamps
+ * use epoch microseconds. [serverCreatedAtMicros] is null until a server
+ * timestamp is available. [isUnread] tracks the local unread state
+ * independently of the outgoing receipt status. */
 @Entity(
     tableName = "messages",
     foreignKeys = [

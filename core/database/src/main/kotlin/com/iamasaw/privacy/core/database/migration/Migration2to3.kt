@@ -5,7 +5,11 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.iamasaw.privacy.core.database.RECEIPT_SCHEMA_VERSION
 
+/** Upgrades version 2 to version 3 by adding persistent delivery
+ * and read receipt state for incoming messages. */
 object Migration2to3 : Migration(2, RECEIPT_SCHEMA_VERSION) {
+    /** Creates the receipt state table and its message index on [connection].
+     * The foreign key removes receipt state when the referenced local message is deleted. */
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL(
             """
