@@ -14,9 +14,14 @@ import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
 
+/** Registers the shared Supabase client used by the app's remote data sources. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SupabaseClientProvider {
+    /**
+     * Creates the shared client with the URL and publishable key for the current build flavor.
+     * Requires both values and configures Auth, PostgREST, Realtime, Storage, and Functions.
+     */
     @Provides
     @Singleton
     fun provideSupabaseClient(): SupabaseClient {

@@ -9,11 +9,16 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import javax.inject.Inject
 
+/** Saves outgoing messages in Supabase and fetches messages after the inbox sync cursor. */
 class SupabaseMessageRemoteDataSource
     @Inject
     constructor(
         private val client: SupabaseClient,
     ) : MessageRemoteDataSource {
+        /**
+         * Inserts [message] using its existing ID. If a previous attempt already saved that ID,
+         * fetches the existing row so the caller can finish processing the send.
+         */
         override suspend fun insert(message: MessageInsertDto): MessageDto {
             val inserted =
                 client.postgrest["messages"]
@@ -31,6 +36,10 @@ class SupabaseMessageRemoteDataSource
                 }.decodeSingle<MessageDto>()
         }
 
+        /**
+         * Passes [cursor]'s server timestamp and message ID to the inbox fetch function. Accepts a
+         * [pageSize] from 1 to 200 and returns the resulting page in server order.
+         */
         override suspend fun fetchSince(
             cursor: MessageCursorDto?,
             pageSize: Int,
@@ -51,6 +60,7 @@ class SupabaseMessageRemoteDataSource
                 ).decodeList<MessageDto>()
         }
 
+        /** Holds the largest page size accepted by the inbox fetch function. */
         private companion object {
             const val MAX_PAGE_SIZE = 200
         }

@@ -8,11 +8,16 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import javax.inject.Inject
 
+/** Uses Supabase to open direct chats and load conversation metadata for the local chat cache. */
 class SupabaseConversationRemoteDataSource
     @Inject
     constructor(
         private val client: SupabaseClient,
     ) : ConversationRemoteDataSource {
+        /**
+         * Calls the server function that finds or creates a direct conversation with [otherUser].
+         * Returns the ID selected by the server.
+         */
         override suspend fun startDirectChat(otherUser: String): String =
             client.postgrest
                 .rpc(
@@ -23,6 +28,10 @@ class SupabaseConversationRemoteDataSource
                         },
                 ).decodeAs<String>()
 
+        /**
+         * Loads the conversations visible to the signed-in account, along with their members and
+         * available profile details.
+         */
         override suspend fun fetchMyConversations(): List<ConversationDto> =
             client.postgrest["conversations"]
                 .select(
