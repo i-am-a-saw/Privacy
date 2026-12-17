@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
+import com.iamasaw.privacy.core.data.repository.ChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.ReceiptRepository
@@ -21,6 +22,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -43,6 +45,7 @@ class ChatViewModel
         private val sendMessage: SendMessageUseCase,
         private val savedStateHandle: SavedStateHandle,
         private val activeConversationTracker: ActiveConversationTracker,
+        private val presence: ChatPresenceRepository,
         private val receipts: ReceiptRepository,
         @Assisted val key: ChatKey,
     ) : ViewModel() {
@@ -196,6 +199,11 @@ class ChatViewModel
                 receipts.queueRead(owner, conversationId, messageIds)
             }
         }
+
+        internal fun observePeerPresence(
+            owner: UserId,
+            peer: UserId,
+        ): Flow<Boolean> = presence.observePeer(conversationId, owner, peer)
 
         internal fun activateConversation(owner: UserId): () -> Unit =
             activeConversationTracker.activate(

@@ -29,6 +29,7 @@ fun ChatScreen(
     onBack: () -> Unit,
     onRetryLoading: () -> Unit,
     onVisibleIncoming: suspend (UserId, Set<MessageId>) -> Unit,
+    peerInChat: Boolean = false,
 ) {
     Column(
         modifier =
@@ -36,17 +37,11 @@ fun ChatScreen(
                 .fillMaxSize()
                 .imePadding(),
     ) {
-        Row(modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = onBack) {
-                Text(stringResource(R.string.chat_back))
-            }
-            Text(
-                state.conversation?.peer?.displayName
-                    ?: stringResource(R.string.chat_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(8.dp),
-            )
-        }
+        ChatHeader(
+            displayName = state.conversation?.peer?.displayName,
+            peerInChat = peerInChat,
+            onBack = onBack,
+        )
 
         when {
             state.loading -> {
@@ -87,6 +82,34 @@ fun ChatScreen(
                     onTextChange = { onAction(ChatAction.DraftChanged(it)) },
                     onSend = { onAction(ChatAction.Send) },
                     sendEnabled = !state.saving,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatHeader(
+    displayName: String?,
+    peerInChat: Boolean,
+    onBack: () -> Unit,
+) {
+    Row(modifier = Modifier.padding(8.dp)) {
+        TextButton(onClick = onBack) {
+            Text(stringResource(R.string.chat_back))
+        }
+
+        Column(modifier = Modifier.padding(8.dp)) {
+            Text(
+                text = displayName ?: stringResource(R.string.chat_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            if (peerInChat) {
+                Text(
+                    text = stringResource(R.string.chat_peer_online),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
