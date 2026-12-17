@@ -7,37 +7,38 @@ import androidx.compose.runtime.produceState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.iamasaw.privacy.core.model.PeerChatActivity
 import com.iamasaw.privacy.core.model.UserId
 
 /**
- * Returns whether [peerId] is present in the chat shown by [viewModel].
+ * Returns Presence and typing activity for [peerId] in the chat shown by [viewModel].
  *
- * Collects Presence once [ownerId] and [peerId] are known and the chat is resumed.
- * Resets to `false` when collection stops or the conversation or account changes.
+ * Starts collecting once [ownerId] and [peerId] are known and the chat is resumed. Clears the
+ * activity when collection stops or the chat identity changes.
  */
 @Composable
-internal fun rememberPeerInChat(
+internal fun rememberPeerActivity(
     viewModel: ChatViewModel,
     ownerId: UserId?,
     peerId: UserId?,
-): Boolean {
+): PeerChatActivity {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     return key(viewModel, lifecycle, ownerId, peerId) {
-        val peerInChat by produceState(initialValue = false) {
+        val peerActivity by produceState(initialValue = PeerChatActivity()) {
             if (ownerId == null || peerId == null) return@produceState
 
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 try {
-                    viewModel.observePeerPresence(ownerId, peerId).collect { present ->
-                        value = present
+                    viewModel.observePeerActivity(ownerId, peerId).collect { activity ->
+                        value = activity
                     }
                 } finally {
-                    value = false
+                    value = PeerChatActivity()
                 }
             }
         }
 
-        peerInChat
+        peerActivity
     }
 }
