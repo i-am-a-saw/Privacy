@@ -13,6 +13,7 @@ import com.iamasaw.privacy.core.data.repository.ReceiptRepository
 import com.iamasaw.privacy.core.domain.SendMessageUseCase
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.PeerChatActivity
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.navigation.AppNavKey.ChatKey
@@ -22,7 +23,9 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -50,6 +53,11 @@ class ChatViewModel
         @Assisted val key: ChatKey,
     ) : ViewModel() {
         private val conversationId = ConversationId(key.conversationId)
+        private val typingEdits =
+            MutableSharedFlow<Unit>(
+                extraBufferCapacity = 1,
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            )
 
         private val mutableUiState =
             MutableStateFlow(
@@ -68,7 +76,12 @@ class ChatViewModel
         fun onAction(action: ChatAction) {
             when (action) {
                 is ChatAction.DraftChanged -> {
+                    val shouldSignal = action.text.isNotBlank() && action.text != uiState.value.draft
                     setDraft(action.text)
+
+                    if (shouldSignal) {
+                        typingEdits.tryEmit(Unit)
+                    }
                 }
 
                 ChatAction.Send -> {
@@ -200,10 +213,10 @@ class ChatViewModel
             }
         }
 
-        internal fun observePeerPresence(
+        internal fun observePeerActivity(
             owner: UserId,
             peer: UserId,
-        ): Flow<Boolean> = presence.observePeer(conversationId, owner, peer)
+        ): Flow<PeerChatActivity> = presence.observePeer(conversationId, owner, peer, typingEdits)
 
         internal fun activateConversation(owner: UserId): () -> Unit =
             activeConversationTracker.activate(

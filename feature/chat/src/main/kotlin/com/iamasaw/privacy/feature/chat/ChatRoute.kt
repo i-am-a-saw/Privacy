@@ -31,7 +31,7 @@ fun ChatRoute(
             ?.id
 
     val ownerId = state.ownerId
-    val peerInChat = rememberPeerInChat(viewModel, ownerId, state.conversation?.peer?.id)
+    val peerActivity = rememberPeerActivity(viewModel, ownerId, state.conversation?.peer?.id)
 
     if (ownerId != null && state.conversation != null) {
         LifecycleResumeEffect(ownerId, key.conversationId, lifecycleOwner = owner) {
@@ -56,6 +56,6 @@ fun ChatRoute(
             messages.retry()
         },
         onVisibleIncoming = viewModel::queueVisibleReads,
-        peerInChat = peerInChat,
+        peerActivity = peerActivity,
     )
 }

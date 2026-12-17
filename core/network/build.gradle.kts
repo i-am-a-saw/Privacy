@@ -38,6 +38,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:model"))
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
@@ -51,6 +52,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(project(":core:crypto"))

@@ -1,20 +1,21 @@
 package com.iamasaw.privacy.core.data.repository
 
 import com.iamasaw.privacy.core.model.ConversationId
+import com.iamasaw.privacy.core.model.PeerChatActivity
 import com.iamasaw.privacy.core.model.UserId
 import kotlinx.coroutines.flow.Flow
 
-/** Publishes the local user's Presence and observes the peer in a conversation. */
+/** Exchanges Presence and typing activity for a conversation. */
 interface ChatPresenceRepository {
     /**
-     * Tracks [owner] in [conversationId] while the returned flow is collected.
+     * Tracks [owner] in [conversationId] and reports activity from [peer] while collected.
      *
-     * Emits `true` while [peer] has a connection in the conversation and `false` when the peer
-     * leaves or Presence becomes unavailable. Cancelling collection ends local tracking.
+     * Uses [typingEdits] as signals that the local user edited the composer.
      */
     fun observePeer(
         conversationId: ConversationId,
         owner: UserId,
         peer: UserId,
-    ): Flow<Boolean>
+        typingEdits: Flow<Unit>,
+    ): Flow<PeerChatActivity>
 }

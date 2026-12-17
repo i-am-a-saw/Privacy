@@ -1,5 +1,6 @@
 package com.iamasaw.privacy.feature.chat
 
+import android.R.attr.onClick
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import com.iamasaw.privacy.core.designsystem.component.ErrorState
 import com.iamasaw.privacy.core.designsystem.component.LoadingIndicator
 import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.PeerChatActivity
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.ui.ComposerBar
 import com.iamasaw.privacy.feature.chat.components.ChatMessageList
@@ -29,7 +31,7 @@ fun ChatScreen(
     onBack: () -> Unit,
     onRetryLoading: () -> Unit,
     onVisibleIncoming: suspend (UserId, Set<MessageId>) -> Unit,
-    peerInChat: Boolean = false,
+    peerActivity: PeerChatActivity = PeerChatActivity(),
 ) {
     Column(
         modifier =
@@ -39,7 +41,7 @@ fun ChatScreen(
     ) {
         ChatHeader(
             displayName = state.conversation?.peer?.displayName,
-            peerInChat = peerInChat,
+            peerActivity = peerActivity,
             onBack = onBack,
         )
 
@@ -91,9 +93,16 @@ fun ChatScreen(
 @Composable
 private fun ChatHeader(
     displayName: String?,
-    peerInChat: Boolean,
+    peerActivity: PeerChatActivity,
     onBack: () -> Unit,
 ) {
+    val status =
+        when {
+            peerActivity.isTyping -> R.string.chat_peer_typing
+            peerActivity.inChat -> R.string.chat_peer_online
+            else -> null
+        }
+
     Row(modifier = Modifier.padding(8.dp)) {
         TextButton(onClick = onBack) {
             Text(stringResource(R.string.chat_back))
@@ -105,9 +114,9 @@ private fun ChatHeader(
                 style = MaterialTheme.typography.titleLarge,
             )
 
-            if (peerInChat) {
+            if (status != null) {
                 Text(
-                    text = stringResource(R.string.chat_peer_online),
+                    text = stringResource(status),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

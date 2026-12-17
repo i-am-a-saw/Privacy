@@ -1,10 +1,10 @@
--- Checks chat Presence permissions for members, non-members, and anonymous clients.
+-- Checks Presence and Broadcast permissions on private chat topics.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email) values
     ('71000000-0000-4000-8000-000000000001', 'presence-alice@example.invalid'),
@@ -28,7 +28,7 @@ insert into public.conversation_members (conversation_id, user_id) values
     ('71000000-0000-4000-8000-000000000010', '71000000-0000-4000-8000-000000000001'),
     ('71000000-0000-4000-8000-000000000010', '71000000-0000-4000-8000-000000000002');
 
--- Give both rows the same topic and event so the receive test isolates the extension.
+-- Give both rows the same topic and event to verify access to both extensions.
 insert into realtime.messages (topic, extension, payload, event, private) values
     ('chat:71000000-0000-4000-8000-000000000010', 'presence', '{}', 'presence_probe', true),
     ('chat:71000000-0000-4000-8000-000000000010', 'broadcast', '{}', 'presence_probe', true);
@@ -52,19 +52,19 @@ select results_eq(
     $$select extension::text
       from realtime.messages
       where topic = 'chat:71000000-0000-4000-8000-000000000010'
-        and event = 'presence_probe'$$,
-    array['presence'::text],
-    'Bob can receive only the Presence row on the chat topic'
+        and event = 'presence_probe'
+      order by extension::text$$,
+    array['broadcast'::text, 'presence'::text],
+    'Bob can receive Broadcast and Presence on his chat topic'
 );
 
-select throws_ok(
+select lives_ok(
     $$insert into realtime.messages (topic, extension, payload, event, private)
       values (
           'chat:71000000-0000-4000-8000-000000000010',
-          'broadcast', '{}', 'bob_broadcast', true
+          'broadcast', '{"user_id":"71000000-0000-4000-8000-000000000002"}', 'typing', true
       )$$,
-    '42501', null,
-    'Bob is denied Broadcast publishing on the chat topic'
+    'Bob can publish typing Broadcast in his conversation'
 );
 
 set local request.jwt.claim.sub = '71000000-0000-4000-8000-000000000003';
@@ -72,8 +72,8 @@ set local request.jwt.claim.sub = '71000000-0000-4000-8000-000000000003';
 select is_empty(
     $$select id from realtime.messages
       where topic = 'chat:71000000-0000-4000-8000-000000000010'
-        and extension = 'presence'$$,
-    'Carol is denied Presence reads in Alice and Bob''s conversation'
+        and extension in ('presence', 'broadcast')$$,
+    'Carol is denied Presence and Broadcast reads in Alice and Bob''s conversation'
 );
 
 select throws_ok(
@@ -86,14 +86,24 @@ select throws_ok(
     'Carol is denied Presence publishing in Alice and Bob''s conversation'
 );
 
+select throws_ok(
+    $$insert into realtime.messages (topic, extension, payload, event, private)
+      values (
+          'chat:71000000-0000-4000-8000-000000000010',
+          'broadcast', '{"user_id":"71000000-0000-4000-8000-000000000003"}', 'typing', true
+      )$$,
+    '42501', null,
+    'Carol is denied typing Broadcast in Alice and Bob''s conversation'
+);
+
 set local request.jwt.claim.sub = '71000000-0000-4000-8000-000000000001';
 set local realtime.topic = 'chat:71000000-0000-4000-8000-000000000011';
 
 select is_empty(
     $$select id from realtime.messages
       where topic = 'chat:71000000-0000-4000-8000-000000000010'
-        and extension = 'presence'$$,
-    'Alice is denied Presence reads through an unrelated requested topic'
+        and extension in ('presence', 'broadcast')$$,
+    'Alice is denied Presence and Broadcast reads through an unrelated requested topic'
 );
 
 select is(
@@ -110,8 +120,8 @@ set local realtime.topic = 'chat:71000000-0000-4000-8000-000000000010';
 select is_empty(
     $$select id from realtime.messages
       where topic = 'chat:71000000-0000-4000-8000-000000000010'
-        and extension = 'presence'$$,
-    'An anonymous client is denied chat Presence reads'
+        and extension in ('presence', 'broadcast')$$,
+    'An anonymous client is denied chat Presence and Broadcast reads'
 );
 
 reset role;
