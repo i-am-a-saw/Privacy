@@ -16,17 +16,17 @@ class DefaultChatPresenceRepository
     internal constructor(
         private val connection: ChatPresenceConnection,
     ) : ChatPresenceRepository {
-    /** Passes the ID values and [typingEdits] to [connection]. */
-    override fun observePeer(
-        conversationId: ConversationId,
-        owner: UserId,
-        peer: UserId,
-        typingEdits: Flow<Unit>,
-    ): Flow<PeerChatActivity> =
-        connection.observePeer(
-            conversationId = conversationId.value,
-            ownerId = owner.value,
-            peerId = peer.value,
-            typingEdits = typingEdits,
-        )
+        /** Passes the ID values and [typingEdits] to [connection]. */
+        override fun observePeer(
+            conversationId: ConversationId,
+            owner: UserId,
+            peer: UserId,
+            typingEdits: Flow<Unit>,
+        ): Flow<PeerChatActivity> =
+            connection.observePeer(
+                conversationId = conversationId.value,
+                ownerId = owner.value,
+                peerId = peer.value,
+                typingEdits = typingEdits,
+            )
     }

@@ -192,7 +192,7 @@ class ChatPresenceConnection
         ) {
             if (channel.status.value != RealtimeChannel.Status.SUBSCRIBED ||
                 client.realtime.status.value != Realtime.Status.CONNECTED
-                ) {
+            ) {
                 return
             }
 
@@ -201,7 +201,7 @@ class ChatPresenceConnection
                 message =
                     buildJsonObject {
                         put(USER_ID_FIELD, ownerId)
-                    }
+                    },
             )
         }
 

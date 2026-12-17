@@ -15,6 +15,7 @@ import com.iamasaw.privacy.core.domain.SendMessageUseCase
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.PeerChatActivity
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.navigation.AppNavKey.ChatKey
@@ -201,12 +202,15 @@ private class Fixture(
         )
 }
 
+/** Supplies an inactive peer for chat ViewModel tests. */
 private object FakeChatPresenceRepository : ChatPresenceRepository {
+    /** Emits empty peer activity once and completes. */
     override fun observePeer(
         conversationId: ConversationId,
         owner: UserId,
         peer: UserId,
-    ): Flow<Boolean> = flowOf(false)
+        typingEdits: Flow<Unit>,
+    ): Flow<PeerChatActivity> = flowOf(PeerChatActivity())
 }
 
 private object FakeReceiptRepository : ReceiptRepository {

@@ -56,7 +56,7 @@ class ChatViewModel
         private val typingEdits =
             MutableSharedFlow<Unit>(
                 extraBufferCapacity = 1,
-                onBufferOverflow = BufferOverflow.DROP_OLDEST
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
             )
 
         private val mutableUiState =
