@@ -11,20 +11,19 @@ import javax.inject.Singleton
 /** Adapts the app's conversation and user IDs to the network Presence connection. */
 @Singleton
 class DefaultChatPresenceRepository
-@Inject
-internal constructor(
-    private val connection: ChatPresenceConnection,
-) : ChatPresenceRepository {
-    /** Passes the ID values to [connection] and returns its Presence flow. */
-    override fun observePeer(
-        conversationId: ConversationId,
-        owner: UserId,
-        peer: UserId
-    ): Flow<Boolean> =
-        connection.observePeer(
-            conversationId.value,
-            owner.value,
-            peer.value,
-        )
-
-}
+    @Inject
+    internal constructor(
+        private val connection: ChatPresenceConnection,
+    ) : ChatPresenceRepository {
+        /** Passes the ID values to [connection] and returns its Presence flow. */
+        override fun observePeer(
+            conversationId: ConversationId,
+            owner: UserId,
+            peer: UserId,
+        ): Flow<Boolean> =
+            connection.observePeer(
+                conversationId.value,
+                owner.value,
+                peer.value,
+            )
+    }

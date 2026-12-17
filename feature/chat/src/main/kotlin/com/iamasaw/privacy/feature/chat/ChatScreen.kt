@@ -92,7 +92,7 @@ fun ChatScreen(
 private fun ChatHeader(
     displayName: String?,
     peerInChat: Boolean,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     Row(modifier = Modifier.padding(8.dp)) {
         TextButton(onClick = onBack) {

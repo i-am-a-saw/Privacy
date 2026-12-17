@@ -5,6 +5,7 @@ import androidx.paging.PagingData
 import com.iamasaw.privacy.core.common.error.AppError
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
+import com.iamasaw.privacy.core.data.repository.ChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.ReceiptRepository
@@ -190,6 +191,7 @@ private class Fixture(
         ChatViewModel(
             repository = messages,
             receipts = FakeReceiptRepository,
+            presence = FakeChatPresenceRepository,
             conversations = conversations,
             auth = FakeAuth(),
             sendMessage = SendMessageUseCase(messages),
@@ -197,6 +199,14 @@ private class Fixture(
             activeConversationTracker = ActiveConversationTracker(),
             key = ChatKey("chat"),
         )
+}
+
+private object FakeChatPresenceRepository : ChatPresenceRepository {
+    override fun observePeer(
+        conversationId: ConversationId,
+        owner: UserId,
+        peer: UserId,
+    ): Flow<Boolean> = flowOf(false)
 }
 
 private object FakeReceiptRepository : ReceiptRepository {

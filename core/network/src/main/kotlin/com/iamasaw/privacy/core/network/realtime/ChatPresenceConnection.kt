@@ -27,7 +27,7 @@ import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import org.slf4j.MDC.put
+import kotlinx.serialization.json.put
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,148 +39,158 @@ import kotlin.time.Duration.Companion.milliseconds
  * Serializes chat sessions so the previous channel finishes cleanup before a new session joins.
  */
 @Singleton
-class ChatPresenceConnection @Inject constructor(
-    private val client: SupabaseClient,
-) {
-    private val sessionMutex = Mutex()
+class ChatPresenceConnection
+    @Inject
+    constructor(
+        private val client: SupabaseClient,
+    ) {
+        private val sessionMutex = Mutex()
 
-    /**
-     * Returns a cold flow that tracks [ownerId] in [conversationId] while collected.
-     *
-     * Emits whether [peerId] has at least one connection in the chat. Emits `false` on a
-     * connection failure and retries I/O failures. Cancelling collection closes the channel.
-     */
-    fun observePeer(
-        conversationId: String,
-        ownerId: String,
-        peerId: String,
-    ): Flow<Boolean> = flow {
-        sessionMutex.withLock {
-            client.auth.awaitInitialization()
+        /**
+         * Returns a cold flow that tracks [ownerId] in [conversationId] while collected.
+         *
+         * Emits whether [peerId] has at least one connection in the chat. Emits `false` on a
+         * connection failure and retries I/O failures. Cancelling collection closes the channel.
+         */
+        fun observePeer(
+            conversationId: String,
+            ownerId: String,
+            peerId: String,
+        ): Flow<Boolean> =
+            flow {
+                sessionMutex.withLock {
+                    client.auth.awaitInitialization()
 
-            emitAll(
-                presenceSession(conversationId, ownerId, peerId).retryWhen { cause, attempt ->
-                        if (cause !is IOException) return@retryWhen false
+                    emitAll(
+                        presenceSession(conversationId, ownerId, peerId).retryWhen { cause, attempt ->
+                            if (cause !is IOException) return@retryWhen false
 
-                        emit(false)
-                        delay(reconnectDelayMillis(attempt).milliseconds)
-                        true
-                    })
-        }
-    }.catch {
-        Log.w(TAG, "Chat presence stopped")
-        emit(false)
-    }.distinctUntilChanged()
+                            emit(false)
+                            delay(reconnectDelayMillis(attempt).milliseconds)
+                            true
+                        },
+                    )
+                }
+            }.catch {
+                Log.w(TAG, "Chat presence stopped")
+                emit(false)
+            }.distinctUntilChanged()
 
+        /**
+         * Runs one chat subscription and reports whether any of [peerId]'s connections are present.
+         *
+         * Registers the Presence callback before joining because Supabase Kotlin 3.2.2 uses
+         * registered callbacks to decide whether to enable Presence in the join payload.
+         */
+        @OptIn(SupabaseInternal::class)
+        private fun presenceSession(
+            conversationId: String,
+            ownerId: String,
+            peerId: String,
+        ): Flow<Boolean> =
+            channelFlow {
+                if (client.auth.currentUserOrNull()?.id != ownerId) return@channelFlow
 
-    /**
-     * Runs one chat subscription and reports whether any of [peerId]'s connections are present.
-     *
-     * Registers the Presence callback before joining because Supabase Kotlin 3.2.2 uses
-     * registered callbacks to decide whether to enable Presence in the join payload.
-     */
-    @OptIn(SupabaseInternal::class)
-    private fun presenceSession(
-        conversationId: String,
-        ownerId: String,
-        peerId: String,
-    ): Flow<Boolean> = channelFlow {
-        if (client.auth.currentUserOrNull()?.id != ownerId) return@channelFlow
+                val channel =
+                    client.channel("chat:$conversationId") {
+                        isPrivate = true
+                        presence {
+                            key = UUID.randomUUID().toString()
+                        }
+                    }
 
-        val channel = client.channel("chat:$conversationId") {
-            isPrivate = true
-            presence {
-                key = UUID.randomUUID().toString()
-            }
-        }
+                val peerKeys = mutableSetOf<String>()
 
-        val peerKeys = mutableSetOf<String>()
+                val callbackId =
+                    channel.callbackManager.addPresenceCallback { change ->
+                        peerKeys.removeAll(change.leaves.keys)
 
-        val callbackId = channel.callbackManager.addPresenceCallback { change ->
-            peerKeys.removeAll(change.leaves.keys)
+                        change.joins.forEach { (key, presence) ->
+                            val userId = (presence.state[PRESENCE_USER_ID] as? JsonPrimitive)?.contentOrNull
 
-            change.joins.forEach { (key, presence) ->
-                val userId = (presence.state[PRESENCE_USER_ID] as? JsonPrimitive)?.contentOrNull
+                            if (userId == peerId) {
+                                peerKeys.add(key)
+                            } else {
+                                peerKeys.remove(key)
+                            }
+                        }
 
-                if (userId == peerId) {
-                    peerKeys.add(key)
-                } else {
-                    peerKeys.remove(key)
+                        trySend(peerKeys.isNotEmpty())
+                    }
+
+                try {
+                    joinAndTrack(channel, ownerId)
+                    awaitDisconnect(channel)
+                } finally {
+                    channel.callbackManager.removeCallbackById(callbackId)
+                    closeChannel(channel)
                 }
             }
 
-            trySend(peerKeys.isNotEmpty())
+        /**
+         * Joins [channel] and publishes [ownerId] as this connection's Presence payload.
+         *
+         * @throws IOException if joining and publishing exceed the timeout.
+         */
+        private suspend fun joinAndTrack(
+            channel: RealtimeChannel,
+            ownerId: String,
+        ) {
+            val joined =
+                withTimeoutOrNull(JOIN_TIMEOUT_MILLIS.milliseconds) {
+                    channel.subscribe(blockUntilSubscribed = true)
+                    channel.track(
+                        buildJsonObject {
+                            put(PRESENCE_USER_ID, ownerId)
+                        },
+                    )
+                    true
+                } ?: false
+
+            if (!joined) throw IOException("Chat presence join timed out")
         }
 
-        try {
-            joinAndTrack(channel, ownerId)
-            awaitDisconnect(channel)
-        } finally {
-            channel.callbackManager.removeCallbackById(callbackId)
-            closeChannel(channel)
+        /**
+         * Waits until [channel] or its WebSocket disconnects.
+         *
+         * @throws IOException when the connection drops, so the observer can retry.
+         */
+        private suspend fun awaitDisconnect(channel: RealtimeChannel) {
+            combine(client.realtime.status, channel.status) { socket, subscription ->
+                socket == Realtime.Status.CONNECTED && subscription == RealtimeChannel.Status.SUBSCRIBED
+            }.first { connected -> !connected }
+
+            throw IOException("Chat presence disconnected")
         }
-    }
 
-    /**
-     * Joins [channel] and publishes [ownerId] as this connection's Presence payload.
-     *
-     * @throws IOException if joining and publishing exceed the timeout.
-     */
-    private suspend fun joinAndTrack(
-        channel: RealtimeChannel,
-        ownerId: String,
-    ) {
-        val joined = withTimeoutOrNull(JOIN_TIMEOUT_MILLIS.milliseconds) {
-            channel.subscribe(blockUntilSubscribed = true)
-            channel.track(
-                buildJsonObject {
-                    put(PRESENCE_USER_ID, ownerId)
-                })
-            true
-        } ?: false
-
-        if (!joined) throw IOException("Chat presence join timed out")
-    }
-
-    /**
-     * Waits until [channel] or its WebSocket disconnects.
-     *
-     * @throws IOException when the connection drops, so the observer can retry.
-     */
-    private suspend fun awaitDisconnect(channel: RealtimeChannel) {
-        combine(client.realtime.status, channel.status) { socket, subscription ->
-            socket == Realtime.Status.CONNECTED && subscription == RealtimeChannel.Status.SUBSCRIBED
-        }.first { connected -> !connected }
-
-        throw IOException("Chat presence disconnected")
-    }
-
-    /**
-     * Removes [channel] from the Realtime client, including when collection was cancelled.
-     *
-     * Sends a leave request for a join that is still in progress on a connected socket.
-     */
-    private suspend fun closeChannel(channel: RealtimeChannel) {
-        withContext(NonCancellable) {
-            try {
-                if (channel.status.value == RealtimeChannel.Status.SUBSCRIBING && client.realtime.status.value == Realtime.Status.CONNECTED) {
+        /**
+         * Removes [channel] from the Realtime client, including when collection was cancelled.
+         *
+         * Sends a leave request for a join that is still in progress on a connected socket.
+         */
+        private suspend fun closeChannel(channel: RealtimeChannel) {
+            withContext(NonCancellable) {
+                try {
+                    if (channel.status.value == RealtimeChannel.Status.SUBSCRIBING &&
+                        client.realtime.status.value == Realtime.Status.CONNECTED
+                    ) {
+                        withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS.milliseconds) {
+                            channel.unsubscribe()
+                        }
+                    }
+                } finally {
                     withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS.milliseconds) {
-                        channel.unsubscribe()
+                        client.realtime.removeChannel(channel)
                     }
                 }
-            } finally {
-                withTimeoutOrNull(CLEANUP_TIMEOUT_MILLIS.milliseconds) {
-                    client.realtime.removeChannel(channel)
-                }
             }
         }
-    }
 
-    /** Defines the Presence payload field and bounds the time spent joining or leaving. */
-    private companion object {
-        const val TAG = "ChatPresenceConnection"
-        const val PRESENCE_USER_ID = "user_id"
-        const val JOIN_TIMEOUT_MILLIS = 15_000L
-        const val CLEANUP_TIMEOUT_MILLIS = 5_000L
+        /** Defines the Presence payload field and bounds the time spent joining or leaving. */
+        private companion object {
+            const val TAG = "ChatPresenceConnection"
+            const val PRESENCE_USER_ID = "user_id"
+            const val JOIN_TIMEOUT_MILLIS = 15_000L
+            const val CLEANUP_TIMEOUT_MILLIS = 5_000L
+        }
     }
-}

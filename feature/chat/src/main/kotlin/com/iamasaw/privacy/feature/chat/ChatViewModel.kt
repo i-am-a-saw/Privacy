@@ -200,10 +200,10 @@ class ChatViewModel
             }
         }
 
-    internal fun observePeerPresence(
-        owner: UserId,
-        peer: UserId,
-    ): Flow<Boolean> = presence.observePeer(conversationId, owner, peer)
+        internal fun observePeerPresence(
+            owner: UserId,
+            peer: UserId,
+        ): Flow<Boolean> = presence.observePeer(conversationId, owner, peer)
 
         internal fun activateConversation(owner: UserId): () -> Unit =
             activeConversationTracker.activate(
