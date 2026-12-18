@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_title">Privacy settings</string>
+    <string name="privacy_back">Back</string>
+    <string name="privacy_read_receipts">Share read receipts</string>
+    <string name="privacy_read_receipts_description">Let people know when you read their messages.</string>
+    <string name="privacy_typing">Share typing activity</string>
+    <string name="privacy_typing_description">Show the other person when you are typing in your chat.</string>
+    <string name="privacy_presence">Share when I’m in a chat</string>
+    <string name="privacy_presence_description">Show Online to the other person while you have your chat open.</string>
+    <string name="privacy_previews">Show notification previews</string>
+    <string name="privacy_previews_description">Include the sender and message text in new notifications.</string>
+    <string name="privacy_save_failed">Could not save this change. Try again.</string>
+</resources>
