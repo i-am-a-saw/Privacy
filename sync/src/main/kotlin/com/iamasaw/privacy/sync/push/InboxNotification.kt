@@ -1,5 +1,6 @@
 package com.iamasaw.privacy.sync.push
 
+import com.iamasaw.privacy.core.data.repository.PrivacySettingsRepository
 import com.iamasaw.privacy.core.database.dao.ConversationDao
 import com.iamasaw.privacy.core.database.dao.MessageDao
 import com.iamasaw.privacy.core.model.ConversationId
@@ -10,6 +11,7 @@ import com.iamasaw.privacy.core.notifications.ConversationNotification
 import com.iamasaw.privacy.core.notifications.MessageNotifier
 import com.iamasaw.privacy.core.notifications.NotificationMessage
 import com.iamasaw.privacy.sync.SyncSession
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 fun interface InboxNotification {
@@ -20,6 +22,7 @@ fun interface InboxNotification {
     )
 }
 
+/** Posts eligible incoming messages using the current device's notification preview choice. */
 class DefaultInboxNotification
     @Inject
     constructor(
@@ -29,6 +32,7 @@ class DefaultInboxNotification
         private val deviceState: PushDeviceState,
         private val activeConversation: ActiveConversationTracker,
         private val notifier: MessageNotifier,
+        private val privacy: PrivacySettingsRepository,
     ) : InboxNotification {
         override suspend fun showIfEligible(
             owner: UserId,
@@ -45,10 +49,11 @@ class DefaultInboxNotification
             }
 
             val notification = loadNotification(owner, conversationId, messageId) ?: return
+            val hideMessageContent = !privacy.settings.first().showNotificationPreviews
 
             if (session.isCurrent(owner) && deviceState.registeredOwner() == owner) {
                 if (!activeConversation.isActive(owner, conversationId)) {
-                    notifier.show(notification, hideMessageContent = true)
+                    notifier.show(notification, hideMessageContent = hideMessageContent)
                 }
                 deviceState.rememberHandled(owner, messageId)
             }
