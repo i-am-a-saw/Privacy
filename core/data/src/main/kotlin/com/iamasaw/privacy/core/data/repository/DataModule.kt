@@ -6,6 +6,7 @@ import com.iamasaw.privacy.core.data.repository.defaults.DefaultContactRepositor
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultConversationRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultLocalDataRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultMessageRepository
+import com.iamasaw.privacy.core.data.repository.defaults.DefaultPrivacySettingsRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultProfileRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultReceiptRepository
 import dagger.Binds
@@ -60,4 +61,8 @@ abstract class DataModule {
     /** Binds chat Presence requests to the Realtime-backed repository. */
     @Binds
     abstract fun bindChatPresence(impl: DefaultChatPresenceRepository): ChatPresenceRepository
+
+    /** Binds the DataStore-backed repository that supplies privacy choices. */
+    @Binds
+    abstract fun bindPrivacySettings(impl: DefaultPrivacySettingsRepository): PrivacySettingsRepository
 }

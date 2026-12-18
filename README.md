@@ -21,19 +21,20 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 
 ## Project status
 
-**Milestone 3 — Background push and notifications**
+**Milestone 4 — End-to-end encryption, phase A (in progress)**
 
-Privacy supports direct text chats with offline sending, Realtime catch-up, and Android push notifications.
+Phase A covers encryption for direct messages, peer key verification, and handling tampered or replayed messages. The current build still uses `NoOpCipher`, so Supabase can read message contents. **Educational and unaudited.**
 
-- Phone sign-in, session restoration, and profiles with unique usernames.
-- Device-local contacts added by username or QR code.
-- Direct chats with paged history, previews, unread counts, and message status.
-- WorkManager sends queued messages in order and reuses message IDs on retry.
-- FCM sends message and conversation IDs. An inbox worker fetches the message from Supabase and saves it locally before showing a notification.
-- Notifications group by chat, hide message previews by default, and open the corresponding chat when tapped. The chat currently on screen stays silent.
-- Sign-out clears the local database, preferences, and saved session.
+### Available features
 
-Supabase has migrations for delivery and read receipts and a paused server retention job. Android receipt reporting, presence, and end-to-end encryption are still planned. Message payloads currently use `NoOpCipher`.
+- Phone sign-in, profile setup, and device-local contacts added by username or QR code.
+- Direct chats with paged history, unread counts, and delivery and read receipts.
+- Offline sending with ordered retries and Realtime catch-up after reconnecting.
+- Per-chat Online and typing indicators. Open **Privacy** from the chat list to control what you share and whether new notifications show previews.
+- Grouped Android notifications that open the matching chat. FCM carries only routing data. The app fetches messages from Supabase before posting a notification and hides previews by default.
+- Sign-out clears the local database, account preferences, and saved session.
+
+Supabase installs the [server retention job](docs/adr/007-message-retention.md) paused by default.
 
 ## Technology
 
@@ -58,15 +59,15 @@ Features communicate through shared models, repositories, and navigation keys. F
 | Module | Responsibility |
 |---|---|
 | `app` | Application entry point, root navigation, authentication gate, FCM service |
-| `core:model` | User, session, conversation, and message models |
+| `core:model` | User, session, conversation, message, and privacy settings models |
 | `core:common` | Results, errors, dispatchers, clock, username rules |
 | `core:designsystem` | Theme, typography, reusable components |
 | `core:testing` | Shared test utilities |
 | `core:navigation` | Serializable navigation keys |
 | `core:network` | Supabase client and Hilt setup, remote data sources grouped by backend area, DTOs, Realtime connection |
-| `core:data` | Repositories, message queue, mappings, sign-out orchestration |
+| `core:data` | Repositories, message and receipt queues, privacy controls, sign-out orchestration |
 | `core:database` | Room entities, DAOs, migrations, exported schemas |
-| `core:datastore` | Application preferences and cleanup recovery flag |
+| `core:datastore` | Privacy preferences and sign-out recovery flag |
 | `core:domain` | Send-message, start-chat, and observe-conversations use cases |
 | `core:crypto` | Message codec, cipher interfaces, development-only NoOpCipher |
 | `core:ui` | Shared chat components |
@@ -75,7 +76,8 @@ Features communicate through shared models, repositories, and navigation keys. F
 | `feature:onboarding` | Profile and username setup |
 | `feature:contacts` | Contact list, username search, QR display and scanning |
 | `feature:chatlist` | Conversations, previews, unread badges, contact picker |
-| `feature:chat` | Message history, composer, retry, local unread reset |
+| `feature:chat` | Message history, composer, retries, receipts, and chat activity |
+| `feature:settings` | Privacy controls for receipts, typing, Presence, and notification previews |
 | `sync` | Foreground Realtime bridge and account coordination, WorkManager jobs in `work`, notification handling and device state in `push` |
 | `build-logic` | Shared Gradle convention plugins; an included build |
 

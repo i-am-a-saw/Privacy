@@ -53,29 +53,31 @@ class ChatPresenceConnection
         private val sessionMutex = Mutex()
 
         /**
-         * Tracks [ownerId] in [conversationId] and observes activity from [peerId] while connected.
+         * Observes activity from [peerId] in [conversationId] while collected.
          *
-         * Publishes throttled [typingEdits] after joining. Clears activity on failure, retries I/O
-         * failures, and closes the channel when collection stops.
+         * Tracks [ownerId] if [publishPresence] is enabled and broadcasts throttled [typingEdits].
+         * Clears activity on failure and closes the channel when collection stops.
          */
         fun observePeer(
             conversationId: String,
             ownerId: String,
             peerId: String,
             typingEdits: Flow<Unit>,
+            publishPresence: Boolean,
         ): Flow<PeerChatActivity> =
             flow {
                 sessionMutex.withLock {
                     client.auth.awaitInitialization()
 
                     emitAll(
-                        chatSession(conversationId, ownerId, peerId, typingEdits).retryWhen { cause, attempt ->
-                            if (cause !is IOException) return@retryWhen false
+                        chatSession(conversationId, ownerId, peerId, typingEdits, publishPresence)
+                            .retryWhen { cause, attempt ->
+                                if (cause !is IOException) return@retryWhen false
 
-                            emit(PeerChatActivity())
-                            delay(reconnectDelayMillis(attempt).milliseconds)
-                            true
-                        },
+                                emit(PeerChatActivity())
+                                delay(reconnectDelayMillis(attempt).milliseconds)
+                                true
+                            },
                     )
                 }
             }.catch {
@@ -84,10 +86,10 @@ class ChatPresenceConnection
             }.distinctUntilChanged()
 
         /**
-         * Observes [peerId] and publishes [typingEdits] through one chat subscription.
+         * Observes [peerId] and relays [typingEdits] through one private chat channel.
          *
-         * Registers both callbacks before joining. Supabase Kotlin 3.2.2 uses the Presence
-         * callback to decide whether to enable Presence in the join request.
+         * Registers both callbacks before joining. Publishes local Presence only when
+         * [publishPresence] is enabled.
          */
         @OptIn(SupabaseInternal::class)
         private fun chatSession(
@@ -95,6 +97,7 @@ class ChatPresenceConnection
             ownerId: String,
             peerId: String,
             typingEdits: Flow<Unit>,
+            publishPresence: Boolean,
         ): Flow<PeerChatActivity> =
             channelFlow {
                 if (client.auth.currentUserOrNull()?.id != ownerId) return@channelFlow
@@ -144,7 +147,7 @@ class ChatPresenceConnection
                     }
 
                 try {
-                    joinAndTrack(channel, ownerId)
+                    joinAndTrack(channel, ownerId, publishPresence)
                     coroutineScope {
                         launch {
                             typingEdits.throttleTyping().collect {
@@ -163,22 +166,25 @@ class ChatPresenceConnection
             }
 
         /**
-         * Joins [channel] and publishes [ownerId] as this connection's Presence payload.
+         * Joins [channel] and tracks [ownerId] if [publishPresence] is enabled.
          *
-         * @throws IOException if joining and publishing exceed the timeout.
+         * @throws IOException if joining and optional Presence publishing exceed the timeout.
          */
         private suspend fun joinAndTrack(
             channel: RealtimeChannel,
             ownerId: String,
+            publishPresence: Boolean,
         ) {
             val joined =
                 withTimeoutOrNull(JOIN_TIMEOUT_MILLIS.milliseconds) {
                     channel.subscribe(blockUntilSubscribed = true)
-                    channel.track(
-                        buildJsonObject {
-                            put(USER_ID_FIELD, ownerId)
-                        },
-                    )
+                    if (publishPresence) {
+                        channel.track(
+                            buildJsonObject {
+                                put(USER_ID_FIELD, ownerId)
+                            },
+                        )
+                    }
                     true
                 } ?: false
 

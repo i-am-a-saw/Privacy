@@ -58,6 +58,26 @@ interface IncomingReceiptStateDao {
         level: Int,
     )
 
+    /**
+     * Reduces [ownerId]'s unacknowledged [readLevel] requests to [deliveredLevel].
+     *
+     * Preserves delivery work and any reads the server has already acknowledged.
+     */
+    @Query(
+        """
+            UPDATE incoming_receipt_state
+            SET requested_level = :deliveredLevel
+            WHERE owner_id = :ownerId
+                AND requested_level = :readLevel
+                AND acknowledged_level < :readLevel
+        """,
+    )
+    suspend fun discardPendingReads(
+        ownerId: String,
+        readLevel: Int,
+        deliveredLevel: Int,
+    )
+
     /** Records [level] for [ownerId]'s [messageIds] after server acknowledgement.
      * Only advances the stored level and never exceeds the requested level.
      * A newer read request can stay pending after delivery succeeds. */

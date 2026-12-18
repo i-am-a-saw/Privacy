@@ -14,6 +14,7 @@
     <string name="chatlist_starting">Opening conversation…</string>
     <string name="chatlist_start_offline">Connect to the internet to start this conversation.</string>
     <string name="chatlist_start_error">Could not start this conversation. Select the contact to retry.</string>
+    <string name="chatlist_privacy">Privacy</string>
     <string name="chatlist_close">Close</string>
 
     <plurals name="chatlist_unread">

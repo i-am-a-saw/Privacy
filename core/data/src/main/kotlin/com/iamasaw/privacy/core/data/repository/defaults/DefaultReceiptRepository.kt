@@ -3,6 +3,8 @@ package com.iamasaw.privacy.core.data.repository.defaults
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.mapper.runCatchingApp
 import com.iamasaw.privacy.core.data.repository.CurrentChatUser
+import com.iamasaw.privacy.core.data.repository.PrivacySettingsRepository
+import com.iamasaw.privacy.core.data.repository.ReadReceiptGate
 import com.iamasaw.privacy.core.data.repository.ReceiptRepository
 import com.iamasaw.privacy.core.data.repository.ReceiptUpdate
 import com.iamasaw.privacy.core.data.repository.chatTransaction
@@ -16,6 +18,8 @@ import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.receipt.ReceiptRemoteDataSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,6 +42,8 @@ class DefaultReceiptRepository
         private val database: MessengerDatabase,
         private val remote: ReceiptRemoteDataSource,
         private val currentUser: CurrentChatUser,
+        private val privacy: PrivacySettingsRepository,
+        private val readReceiptGate: ReadReceiptGate,
     ) : ReceiptRepository {
         private val queue = database.incomingReceiptStateDao()
         private val messages = database.messageDao()
@@ -48,48 +54,76 @@ class DefaultReceiptRepository
         override suspend fun flush(owner: UserId): AppResult<Unit> =
             runCatchingApp {
                 while (true) {
-                    currentUser.check(owner)
-                    val pending = queue.pending(owner.value, BATCH_SIZE)
-                    val level = pending.firstOrNull()?.requestedLevel ?: break
-                    val messageIds = pending.takeWhile { it.requestedLevel == level }.map { it.messageId }
-                    val kind =
-                        when (level) {
-                            DELIVERED_LEVEL -> "delivered"
-                            READ_LEVEL -> "read"
-                            else -> error("Unknown receipt level")
-                        }
-
-                    remote.acknowledge(messageIds, kind)
-
-                    database.chatTransaction {
-                        currentUser.check(owner)
-                        queue.advanceAcknowledged(owner.value, messageIds, level)
-                    }
+                    val sent = readReceiptGate.mutex.withLock { flushNextBatch(owner) }
+                    if (!sent) break
                 }
             }
 
+        /**
+         * Sends one batch for [owner] while the caller holds the read-receipt gate.
+         *
+         * Downgrades pending read to delivery when read sharing is off. Returns `false` when
+         * there is no pending batch to send.
+         */
+        private suspend fun flushNextBatch(owner: UserId): Boolean {
+            currentUser.check(owner)
+
+            if (!privacy.settings.first().shareReadReceipts) {
+                queue.discardPendingReads(
+                    owner.value,
+                    READ_LEVEL,
+                    DELIVERED_LEVEL,
+                )
+            }
+
+            val pending = queue.pending(owner.value, BATCH_SIZE)
+            val level = pending.firstOrNull()?.requestedLevel ?: return false
+            val messageIds = pending.takeWhile { it.requestedLevel == level }.map { it.messageId }
+            val kind =
+                when (level) {
+                    DELIVERED_LEVEL -> "delivered"
+                    READ_LEVEL -> "read"
+                    else -> error("Unknown receipt level")
+                }
+
+            remote.acknowledge(messageIds, kind)
+
+            database.chatTransaction {
+                currentUser.check(owner)
+                queue.advanceAcknowledged(owner.value, messageIds, level)
+            }
+
+            return true
+        }
+
+        /** Queues eligible visible messages for [owner] while read sharing is enabled. */
         override suspend fun queueRead(
             owner: UserId,
             conversationId: ConversationId,
             messageIds: Set<MessageId>,
         ): AppResult<Unit> =
             runCatchingApp {
-                database.chatTransaction {
+                readReceiptGate.mutex.withLock {
                     currentUser.check(owner)
+                    if (!privacy.settings.first().shareReadReceipts) return@withLock
 
-                    for (batch in messageIds.map { it.value }.chunked(BATCH_SIZE)) {
-                        val eligible = messages.incomingIdsForReceipts(owner.value, conversationId.value, batch)
-                        eligible.forEach { messageId ->
-                            queue.insertIfAbsent(
-                                IncomingReceiptStateEntity(
-                                    ownerId = owner.value,
-                                    messageId = messageId,
-                                    requestedLevel = READ_LEVEL,
-                                ),
-                            )
-                        }
-                        if (eligible.isNotEmpty()) {
-                            queue.advanceRequested(owner.value, eligible, READ_LEVEL)
+                    database.chatTransaction {
+                        currentUser.check(owner)
+
+                        for (batch in messageIds.map { it.value }.chunked(BATCH_SIZE)) {
+                            val eligible = messages.incomingIdsForReceipts(owner.value, conversationId.value, batch)
+                            eligible.forEach { messageId ->
+                                queue.insertIfAbsent(
+                                    IncomingReceiptStateEntity(
+                                        owner.value,
+                                        messageId,
+                                        READ_LEVEL,
+                                    ),
+                                )
+                            }
+                            if (eligible.isNotEmpty()) {
+                                queue.advanceRequested(owner.value, eligible, READ_LEVEL)
+                            }
                         }
                     }
                 }

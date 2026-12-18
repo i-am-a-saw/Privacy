@@ -16,6 +16,10 @@ sealed interface AppNavKey : NavKey {
     @Serializable
     data object Contacts : AppNavKey
 
+    /** Opens the screen for editing privacy choices on this installation. */
+    @Serializable
+    data object PrivacySettings : AppNavKey
+
     /** Opens the chat identified by [conversationId]. */
     @Serializable
     data class ChatKey(
