@@ -124,7 +124,7 @@ class DefaultReceiptRepository
                                 )
                             }
                             if (eligible.isNotEmpty()) {
-                                queue.advanceAcknowledged(owner.value, eligible, READ_LEVEL)
+                                queue.advanceRequested(owner.value, eligible, READ_LEVEL)
                             }
                         }
                     }
