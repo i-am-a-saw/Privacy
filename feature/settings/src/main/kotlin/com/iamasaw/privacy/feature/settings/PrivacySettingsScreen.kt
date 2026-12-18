@@ -141,7 +141,6 @@ private fun PrivacySwitch(
 
         Switch(
             checked = checked,
-            enabled = enabled,
             onCheckedChange = null,
         )
     }
