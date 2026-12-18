@@ -30,7 +30,7 @@ import com.iamasaw.privacy.core.model.PrivacySettings
 @Composable
 fun PrivacySettingsRoute(
     onBack: () -> Unit,
-    viewModel: PrivacySettingsViewModel = hiltViewModel()
+    viewModel: PrivacySettingsViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val saving by viewModel.saving.collectAsStateWithLifecycle()
@@ -59,7 +59,7 @@ internal fun PrivacySettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextButton(onClick = onBack) {
             Text(stringResource(R.string.privacy_back))

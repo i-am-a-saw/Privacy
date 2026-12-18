@@ -23,52 +23,52 @@ import kotlin.time.Duration.Companion.seconds
 /** Stores privacy choices in DataStore and clears unsent reads when read sharing is disabled. */
 @Singleton
 class DefaultPrivacySettingsRepository
-@Inject
-internal constructor(
-    private val preferences: DevicePreferences,
-    database: MessengerDatabase,
-    private val currentUser: CurrentChatUser,
-    private val readReceiptGate: ReadReceiptGate,
-) : PrivacySettingsRepository {
-    private val receipts = database.incomingReceiptStateDao()
+    @Inject
+    internal constructor(
+        private val preferences: DevicePreferences,
+        database: MessengerDatabase,
+        private val currentUser: CurrentChatUser,
+        private val readReceiptGate: ReadReceiptGate,
+    ) : PrivacySettingsRepository {
+        private val receipts = database.incomingReceiptStateDao()
 
-    /** Uses restricted choices during a storage I/O failure and retries the read. */
-    override val settings: Flow<PrivacySettings> =
-        preferences.privacySettings
-            .retryWhen { cause, _ ->
-                if (cause !is IOException) return@retryWhen false
+        /** Uses restricted choices during a storage I/O failure and retries the read. */
+        override val settings: Flow<PrivacySettings> =
+            preferences.privacySettings
+                .retryWhen { cause, _ ->
+                    if (cause !is IOException) return@retryWhen false
 
-                emit(PrivacySettings.AllOff)
-                delay(1.seconds)
-                true
-            }
+                    emit(PrivacySettings.AllOff)
+                    delay(1.seconds)
+                    true
+                }
 
-    /**
-     * Persists [option] for the current account.
-     *
-     * Disabling read sharing discards pending reads before the new choice is published.
-     */
-    override suspend fun set(
-        option: PrivacyOption,
-        enabled: Boolean
-    ): AppResult<Unit> =
-        runCatchingApp {
-            val owner = currentUser.requireId()
+        /**
+         * Persists [option] for the current account.
+         *
+         * Disabling read sharing discards pending reads before the new choice is published.
+         */
+        override suspend fun set(
+            option: PrivacyOption,
+            enabled: Boolean,
+        ): AppResult<Unit> =
+            runCatchingApp {
+                val owner = currentUser.requireId()
 
-            if (option == PrivacyOption.READ_RECEIPTS) {
-                readReceiptGate.mutex.withLock {
-                    currentUser.check(owner)
-                    if (!enabled) {
-                        receipts.discardPendingReads(
-                            owner.value,
-                            READ_LEVEL,
-                            DELIVERED_LEVEL,
-                        )
+                if (option == PrivacyOption.READ_RECEIPTS) {
+                    readReceiptGate.mutex.withLock {
+                        currentUser.check(owner)
+                        if (!enabled) {
+                            receipts.discardPendingReads(
+                                owner.value,
+                                READ_LEVEL,
+                                DELIVERED_LEVEL,
+                            )
+                        }
+                        preferences.setPrivacyOption(option, enabled)
                     }
+                } else {
                     preferences.setPrivacyOption(option, enabled)
                 }
-            } else {
-                preferences.setPrivacyOption(option, enabled)
             }
-        }
-}
+    }

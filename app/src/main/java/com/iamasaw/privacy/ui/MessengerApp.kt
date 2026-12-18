@@ -229,7 +229,7 @@ private fun EntryProviderScope<NavKey>.homeEntries(
                 if (backStack.lastOrNull() == AppNavKey.PrivacySettings) {
                     backStack.removeAt(backStack.lastIndex)
                 }
-            }
+            },
         )
     }
 

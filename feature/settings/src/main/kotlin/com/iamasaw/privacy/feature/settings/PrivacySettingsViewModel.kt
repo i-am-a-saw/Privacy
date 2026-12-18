@@ -18,32 +18,33 @@ import javax.inject.Inject
 /** Observes stored privacy choices and saves one switch change at a time. */
 @HiltViewModel
 class PrivacySettingsViewModel
-@Inject constructor(
-    private val repository: PrivacySettingsRepository,
-) : ViewModel() {
-    val settings: StateFlow<PrivacySettings?> =
-        repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    @Inject
+    constructor(
+        private val repository: PrivacySettingsRepository,
+    ) : ViewModel() {
+        val settings: StateFlow<PrivacySettings?> =
+            repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val mutableSaving = MutableStateFlow(false)
-    val saving = mutableSaving.asStateFlow()
+        private val mutableSaving = MutableStateFlow(false)
+        val saving = mutableSaving.asStateFlow()
 
-    private val mutableSaveFailed = MutableStateFlow(false)
-    val saveFailed = mutableSaveFailed.asStateFlow()
+        private val mutableSaveFailed = MutableStateFlow(false)
+        val saveFailed = mutableSaveFailed.asStateFlow()
 
-    /** Saves [enabled] for [option] and exposes a failure if the write cannot finish. */
-    fun set(
-        option: PrivacyOption,
-        enabled: Boolean,
-    ) {
-        if (!mutableSaving.compareAndSet(expect = false, update = true)) return
+        /** Saves [enabled] for [option] and exposes a failure if the write cannot finish. */
+        fun set(
+            option: PrivacyOption,
+            enabled: Boolean,
+        ) {
+            if (!mutableSaving.compareAndSet(expect = false, update = true)) return
 
-        mutableSaveFailed.value = false
-        viewModelScope.launch {
-            try {
-                mutableSaveFailed.value = repository.set(option, enabled) is AppResult.Failure
-            } finally {
-                mutableSaving.value = false
+            mutableSaveFailed.value = false
+            viewModelScope.launch {
+                try {
+                    mutableSaveFailed.value = repository.set(option, enabled) is AppResult.Failure
+                } finally {
+                    mutableSaving.value = false
+                }
             }
         }
     }
-}

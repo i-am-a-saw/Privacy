@@ -13,6 +13,6 @@ interface PrivacySettingsRepository {
     /** Persists [enabled] for [option] and applies any associated account cleanup. */
     suspend fun set(
         option: PrivacyOption,
-        enabled: Boolean
+        enabled: Boolean,
     ): AppResult<Unit>
 }

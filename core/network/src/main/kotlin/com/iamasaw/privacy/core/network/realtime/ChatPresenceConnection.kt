@@ -70,13 +70,14 @@ class ChatPresenceConnection
                     client.auth.awaitInitialization()
 
                     emitAll(
-                        chatSession(conversationId, ownerId, peerId, typingEdits, publishPresence).retryWhen { cause, attempt ->
-                            if (cause !is IOException) return@retryWhen false
+                        chatSession(conversationId, ownerId, peerId, typingEdits, publishPresence)
+                            .retryWhen { cause, attempt ->
+                                if (cause !is IOException) return@retryWhen false
 
-                            emit(PeerChatActivity())
-                            delay(reconnectDelayMillis(attempt).milliseconds)
-                            true
-                        },
+                                emit(PeerChatActivity())
+                                delay(reconnectDelayMillis(attempt).milliseconds)
+                                true
+                            },
                     )
                 }
             }.catch {

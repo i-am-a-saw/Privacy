@@ -43,7 +43,7 @@ class DevicePreferences(
     /** Saves [enabled] for [option] in one edit while account cleanup is idle. */
     suspend fun setPrivacyOption(
         option: PrivacyOption,
-        enabled: Boolean
+        enabled: Boolean,
     ) {
         val key =
             when (option) {

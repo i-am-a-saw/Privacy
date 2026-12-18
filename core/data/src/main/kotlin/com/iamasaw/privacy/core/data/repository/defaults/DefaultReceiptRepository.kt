@@ -44,7 +44,7 @@ class DefaultReceiptRepository
         private val currentUser: CurrentChatUser,
         private val privacy: PrivacySettingsRepository,
         private val readReceiptGate: ReadReceiptGate,
-        ) : ReceiptRepository {
+    ) : ReceiptRepository {
         private val queue = database.incomingReceiptStateDao()
         private val messages = database.messageDao()
         private val conversations = database.conversationDao()
@@ -65,9 +65,7 @@ class DefaultReceiptRepository
          * Downgrades pending read to delivery when read sharing is off. Returns `false` when
          * there is no pending batch to send.
          */
-        private suspend fun flushNextBatch(
-            owner: UserId
-        ): Boolean {
+        private suspend fun flushNextBatch(owner: UserId): Boolean {
             currentUser.check(owner)
 
             if (!privacy.settings.first().shareReadReceipts) {
@@ -120,7 +118,7 @@ class DefaultReceiptRepository
                                         owner.value,
                                         messageId,
                                         READ_LEVEL,
-                                    )
+                                    ),
                                 )
                             }
                             if (eligible.isNotEmpty()) {

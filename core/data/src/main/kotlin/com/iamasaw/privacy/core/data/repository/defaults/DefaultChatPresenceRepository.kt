@@ -55,9 +55,8 @@ class DefaultChatPresenceRepository
                             owner.value,
                             peer.value,
                             allowedEdits,
-                            publishPresence
+                            publishPresence,
                         ).onStart { emit(PeerChatActivity()) }
                 }
-
         }
     }
