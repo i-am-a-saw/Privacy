@@ -35,6 +35,7 @@ import com.iamasaw.privacy.feature.contacts.ContactsListRoute
 import com.iamasaw.privacy.feature.contacts.MyQrRoute
 import com.iamasaw.privacy.feature.contacts.ScanQrScreen
 import com.iamasaw.privacy.feature.onboarding.ProfileSetupRoute
+import com.iamasaw.privacy.feature.settings.PrivacySettingsRoute
 
 @Composable
 fun MessengerApp(
@@ -214,11 +215,22 @@ private fun EntryProviderScope<NavKey>.homeEntries(
         chatListEntries(
             onOpenConversation = { navigate(AppNavKey.ChatKey(it.value)) },
             onManageContacts = { navigate(AppNavKey.Contacts) },
+            onOpenPrivacy = { navigate(AppNavKey.PrivacySettings) },
         )
     } else {
         entry<AppNavKey.Home> {
             homeContent(navigate)
         }
+    }
+
+    entry<AppNavKey.PrivacySettings> {
+        PrivacySettingsRoute(
+            onBack = {
+                if (backStack.lastOrNull() == AppNavKey.PrivacySettings) {
+                    backStack.removeAt(backStack.lastIndex)
+                }
+            }
+        )
     }
 
     entry<AppNavKey.Contacts> {

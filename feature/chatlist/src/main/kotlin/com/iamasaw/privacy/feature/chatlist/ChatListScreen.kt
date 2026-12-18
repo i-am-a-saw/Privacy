@@ -1,7 +1,10 @@
 package com.iamasaw.privacy.feature.chatlist
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,6 +30,7 @@ import java.time.Instant
 fun ChatListRoute(
     onOpenConversation: (ConversationId) -> Unit,
     onManageContacts: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     viewModel: ChatListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -45,6 +49,7 @@ fun ChatListRoute(
         onOpenConversation = onOpenConversation,
         onNewChat = viewModel::openPicker,
         onManageContacts = onManageContacts,
+        onOpenPrivacy = onOpenPrivacy,
         onRetry = viewModel::retry,
     )
 
@@ -65,6 +70,7 @@ fun ChatListScreen(
     onOpenConversation: (ConversationId) -> Unit,
     onNewChat: () -> Unit,
     onManageContacts: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onRetry: () -> Unit,
 ) {
     Column(
@@ -81,8 +87,14 @@ fun ChatListScreen(
             text = stringResource(R.string.chatlist_new),
             onClick = onNewChat,
         )
-        TextButton(onClick = onManageContacts) {
-            Text(stringResource(R.string.chatlist_contacts))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = onManageContacts) {
+                Text(stringResource(R.string.chatlist_contacts))
+            }
+            TextButton(onClick = onOpenPrivacy) {
+                Text(stringResource(R.string.chatlist_privacy))
+            }
         }
 
         when {

@@ -43,6 +43,7 @@ private fun ChatListPreview() {
                 onOpenConversation = {},
                 onNewChat = {},
                 onManageContacts = {},
+                onOpenPrivacy = {},
                 onRetry = {},
             )
         }
