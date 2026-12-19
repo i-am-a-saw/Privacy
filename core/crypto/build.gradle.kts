@@ -6,6 +6,10 @@ plugins {
 
 android {
     namespace = "com.iamasaw.privacy.core.crypto"
+
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 }
 
 dependencies {
@@ -14,4 +18,8 @@ dependencies {
     implementation(libs.javax.inject)
 
     testImplementation(libs.junit)
+
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
