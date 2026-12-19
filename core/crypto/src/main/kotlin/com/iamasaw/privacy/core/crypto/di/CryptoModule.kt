@@ -1,6 +1,8 @@
 package com.iamasaw.privacy.core.crypto.di
 
+import com.iamasaw.privacy.core.crypto.AndroidKeystoreKeyWrapper
 import com.iamasaw.privacy.core.crypto.CipherRegistry
+import com.iamasaw.privacy.core.crypto.KeyWrapper
 import com.iamasaw.privacy.core.crypto.MessageBodyCodec
 import com.iamasaw.privacy.core.crypto.NoOpCipher
 import dagger.Module
@@ -9,7 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Provides the message body codec and cipher registry through Hilt. */
+/** Provides the message body codec and cipher registry, and Android Keystore key wrapper. */
 @Module
 @InstallIn(SingletonComponent::class)
 object CryptoModule {
@@ -25,4 +27,9 @@ object CryptoModule {
         CipherRegistry(
             ciphers = listOf(NoOpCipher()),
         )
+
+    /** Provides the shared [KeyWrapper] backed by Android Keystore. */
+    @Provides
+    @Singleton
+    fun provideKeyWrapper(): KeyWrapper = AndroidKeystoreKeyWrapper()
 }
