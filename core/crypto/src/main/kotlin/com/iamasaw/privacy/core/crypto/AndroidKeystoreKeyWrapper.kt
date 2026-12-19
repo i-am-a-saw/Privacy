@@ -7,7 +7,7 @@ import java.security.KeyStoreException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
-private const val ANDROID_KEYSTORE = "AndroidKeystore"
+private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val DEFAULT_WRAPPING_KEY_ALIAS = "privacy.identity.wrapping.v1"
 private const val WRAPPING_KEY_BITS = 256
 
@@ -18,12 +18,12 @@ private val wrappingKeyLock = Any()
  * The [alias] identifies the key across wrapper instances and app restarts.
  */
 class AndroidKeystoreKeyWrapper(
-    alias: String = DEFAULT_WRAPPING_KEY_ALIAS
+    alias: String = DEFAULT_WRAPPING_KEY_ALIAS,
 ) : KeyWrapper by AesGcmKeyWrapper(AndroidWrappingKeySource(alias)::load)
 
 /** Loads and lazily creates the Android Keystore wrapping key for [alias]. */
 private class AndroidWrappingKeySource(
-    private val alias: String
+    private val alias: String,
 ) {
     /**
      * Returns the existing key or creates it when [createIfMissing] is true.
@@ -34,11 +34,18 @@ private class AndroidWrappingKeySource(
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
             when {
-                keyStore.containsAlias(alias) ->
+                keyStore.containsAlias(alias) -> {
                     keyStore.getKey(alias, null) as? SecretKey
                         ?: throw KeyStoreException("Unexpected wrapping key entry")
-                createIfMissing -> generateKey()
-                else -> throw KeyStoreException("Wrapping key is missing")
+                }
+
+                createIfMissing -> {
+                    generateKey()
+                }
+
+                else -> {
+                    throw KeyStoreException("Wrapping key is missing")
+                }
             }
         }
 
@@ -57,5 +64,4 @@ private class AndroidWrappingKeySource(
         generator.init(parameters)
         return generator.generateKey()
     }
-
 }
