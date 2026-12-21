@@ -3,6 +3,7 @@ package com.iamasaw.privacy
 import androidx.lifecycle.SavedStateHandle
 import com.iamasaw.privacy.core.common.error.AppError
 import com.iamasaw.privacy.core.common.result.AppResult
+import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.User
@@ -29,9 +30,11 @@ class AppViewModelTest {
         authRepository: FakeAuthRepository,
         profileRepository: FakeProfileRepository,
         localData: FakeLocalDataRepository = FakeLocalDataRepository(),
+        keyRepository: KeyRepository = KeyRepository { AppResult.Success(Unit) },
     ) = AppViewModel(
         authRepository = authRepository,
         profileRepository = profileRepository,
+        keyRepository = keyRepository,
         signOutUseCase = SignOutUseCase(authRepository, localData),
         savedStateHandle = SavedStateHandle(),
     )
@@ -47,6 +50,47 @@ class AppViewModelTest {
                         avatarPath = null,
                     ),
                 )
+        }
+
+    /** Verifies that retrying identity publication lets the signed-in account enter the app. */
+    @Test
+    fun identityPublicationFailureCanBeRetried() =
+        runTest {
+            val userId = UserId("alice")
+            val auth = FakeAuthRepository()
+            var attempts = 0
+            val keyRepository =
+                KeyRepository { requestedUser ->
+                    assertEquals(userId, requestedUser)
+                    attempts += 1
+
+                    if (attempts == 1) {
+                        AppResult.Failure(AppError.NoNetwork)
+                    } else {
+                        AppResult.Success(Unit)
+                    }
+                }
+
+            val viewModel =
+                createViewModel(
+                    authRepository = auth,
+                    profileRepository = profilesWithExistingUser(userId),
+                    keyRepository = keyRepository,
+                )
+
+            auth.setSessionState(SessionState.SignedIn(userId))
+            advanceUntilIdle()
+
+            assertEquals(AppState.Loading, viewModel.appState.value)
+            assertEquals(AppError.NoNetwork, viewModel.startupError.value)
+            assertFalse(viewModel.shouldKeepSplashScreen())
+
+            viewModel.refreshProfile()
+            advanceUntilIdle()
+
+            assertEquals(AppState.Ready, viewModel.appState.value)
+            assertNull(viewModel.startupError.value)
+            assertEquals(2, attempts)
         }
 
     @Test

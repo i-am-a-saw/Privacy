@@ -3,7 +3,9 @@ package com.iamasaw.privacy.core.datastore
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.iamasaw.privacy.core.model.PrivacyOption
 import com.iamasaw.privacy.core.model.PrivacySettings
 import kotlinx.coroutines.flow.Flow
@@ -17,10 +19,19 @@ private val SHARE_TYPING = booleanPreferencesKey("privacy_share_typing")
 private val SHARE_PRESENCE = booleanPreferencesKey("privacy_share_presence")
 private val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("privacy_show_notification_previews")
 
+private val IDENTITY_OWNER = stringPreferencesKey("identity_owner_v1")
+private val IDENTITY_AGREEMENT = byteArrayPreferencesKey("identity_agreement_v1")
+private val IDENTITY_SIGNING = byteArrayPreferencesKey("identity_signing_v1")
+
+/** Contains the two encrypted private keysets saved for the current account. */
+data class WrappedIdentityKeys(
+    val agreement: ByteArray,
+    val signing: ByteArray,
+)
+
 /**
- * Stores privacy choices and the pending sign-out marker in the device DataStore.
- *
- * Signing out clears the choices and preserves the marker until account cleanup finishes.
+ * Stores privacy choices, wrapped identity keysets, and the pending sign-out marker.
+ * Signing out clears account data and preserves the marker until cleanup finishes.
  */
 class DevicePreferences(
     private val store: DataStore<Preferences>,
@@ -90,6 +101,44 @@ class DevicePreferences(
     suspend fun completeSignOut() {
         store.edit { preferences ->
             preferences.remove(SIGN_OUT_PENDING)
+        }
+    }
+
+    /**
+     * Loads the wrapped keysets for [userId].
+     * Returns null when the device has no saved identity and rejects incomplete or mismatched records.
+     */
+    suspend fun loadWrappedIdentityKeys(userId: String): WrappedIdentityKeys? {
+        val preferences = store.data.first()
+        check(preferences[SIGN_OUT_PENDING] != true) { "Sign-out is in progress" }
+
+        val owner = preferences[IDENTITY_OWNER]
+        val agreement = preferences[IDENTITY_AGREEMENT]
+        val signing = preferences[IDENTITY_SIGNING]
+
+        if (owner == null && agreement == null && signing == null) {
+            return null
+        }
+
+        check(owner == userId) { "Stored identity belongs to a different account" }
+        return WrappedIdentityKeys(
+            agreement = checkNotNull(agreement) { "Stored agreement keyset is missing" },
+            signing = checkNotNull(signing) { "Stored signing keyset is missing" },
+        )
+    }
+
+    /** Saves [keys] for [userId] together in one edit while sign-out is idle. */
+    suspend fun saveWrappedIdentityKeys(
+        userId: String,
+        keys: WrappedIdentityKeys,
+    ) {
+        store.edit { preferences ->
+            check(preferences[SIGN_OUT_PENDING] != true) { "Sign-out is in progress" }
+            check(preferences[IDENTITY_OWNER] == null) { "An identity is already stored" }
+
+            preferences[IDENTITY_OWNER] = userId
+            preferences[IDENTITY_AGREEMENT] = keys.agreement
+            preferences[IDENTITY_SIGNING] = keys.signing
         }
     }
 }

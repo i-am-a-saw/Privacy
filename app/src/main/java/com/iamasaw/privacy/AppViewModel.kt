@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.iamasaw.privacy.core.common.error.AppError
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
+import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.repository.ProfileRepository
 import com.iamasaw.privacy.core.data.usecase.SignOutState
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
+import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.navigation.AppNavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,7 @@ class AppViewModel
     constructor(
         authRepository: AuthRepository,
         private val profileRepository: ProfileRepository,
+        private val keyRepository: KeyRepository,
         private val signOutUseCase: SignOutUseCase,
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
@@ -106,7 +109,7 @@ class AppViewModel
 
                         is SessionState.SignedIn -> {
                             signedOutPrepared = false
-                            loadProfile()
+                            loadProfile(input.session.userId)
                         }
                     }
                 }
@@ -171,20 +174,40 @@ class AppViewModel
             }
         }
 
-        private suspend fun loadProfile() {
+        private suspend fun loadProfile(userId: UserId) {
             when (val result = profileRepository.fetchOwnProfile()) {
                 is AppResult.Failure -> {
                     mutableStartupError.value = result.error
                 }
 
                 is AppResult.Success -> {
-                    mutableAppState.value =
-                        if (result.value == null) {
+                    val profile = result.value
+                    when {
+                        profile == null -> {
                             mutableNotificationConversationId.value = null
-                            AppState.NeedsProfile
-                        } else {
-                            AppState.Ready
+                            mutableAppState.value = AppState.NeedsProfile
                         }
+
+                        profile.id != userId -> {
+                            mutableStartupError.value = AppError.Unknown()
+                        }
+
+                        else -> {
+                            prepareIdentity(userId)
+                        }
+                    }
+                }
+            }
+        }
+
+        private suspend fun prepareIdentity(userId: UserId) {
+            when (val result = keyRepository.ensurePublished(userId)) {
+                is AppResult.Success -> {
+                    mutableAppState.value = AppState.Ready
+                }
+
+                is AppResult.Failure -> {
+                    mutableStartupError.value = result.error
                 }
             }
         }
