@@ -27,8 +27,8 @@ class DefaultKeyRepository
                         userId.value,
                         keys.agreement,
                         keys.signing,
-                        IDENTITY_KEY_ALGORITHM
-                    )
+                        IDENTITY_KEY_ALGORITHM,
+                    ),
                 )
             }
-}
+    }

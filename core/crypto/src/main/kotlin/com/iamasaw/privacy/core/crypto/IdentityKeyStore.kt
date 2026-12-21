@@ -25,7 +25,7 @@ internal class IdentityKeyStore
             preferences.loadWrappedIdentityKeys(userId)?.let { keys ->
                 IdentityKeysets(
                     agreement = unwrap(keys.agreement, context(userId, "agreement")),
-                    signing = unwrap(keys.signing, context(userId, "signing"))
+                    signing = unwrap(keys.signing, context(userId, "signing")),
                 )
             }
 
@@ -37,7 +37,7 @@ internal class IdentityKeyStore
             val wrapped =
                 WrappedIdentityKeys(
                     agreement = wrap(keysets.agreement, context(userId, "agreement")),
-                    signing = wrap(keysets.signing, context(userId, "signing"))
+                    signing = wrap(keysets.signing, context(userId, "signing")),
                 )
 
             preferences.saveWrappedIdentityKeys(userId, wrapped)
@@ -46,7 +46,7 @@ internal class IdentityKeyStore
         /** Serializes [keyset] in memory, wraps it, and clears the temporary byte array. */
         private fun wrap(
             keyset: KeysetHandle,
-            context: ByteArray
+            context: ByteArray,
         ): ByteArray {
             val bytes =
                 TinkProtoKeysetFormat.serializeKeyset(

@@ -54,36 +54,36 @@ class IdentityKeyManager
     ) {
         private val mutex = Mutex()
 
-    /** Returns the public keys for [userId], saving a new private identity id needed. */
-    suspend fun getOrCreatePublicKeys(userId: String): IdentityPublicKeys =
-        withContext(ioDispatcher) {
-            mutex.withLock {
-                val existing = store.load(userId)
-                val keysets = existing ?: generate().also { store.save(userId, it) }
-                publicKeys(keysets)
+        /** Returns the public keys for [userId], saving a new private identity id needed. */
+        suspend fun getOrCreatePublicKeys(userId: String): IdentityPublicKeys =
+            withContext(ioDispatcher) {
+                mutex.withLock {
+                    val existing = store.load(userId)
+                    val keysets = existing ?: generate().also { store.save(userId, it) }
+                    publicKeys(keysets)
+                }
             }
+
+        /** Generates one HPKE receiving keyset and one Ed25519 signing keyset. */
+        private fun generate(): IdentityKeysets =
+            IdentityKeysets(
+                agreement = KeysetHandle.generateNew(agreementParameters, identityTinkConfiguration),
+                signing =
+                    KeysetHandle.generateNew(
+                        Ed25519Parameters.create(Ed25519Parameters.Variant.NO_PREFIX),
+                        identityTinkConfiguration,
+                    ),
+            )
+
+        /** Extracts the public key bytes from the primary keys in [keysets]. */
+        @AccessesPartialKey
+        private fun publicKeys(keysets: IdentityKeysets): IdentityPublicKeys {
+            val agreement = keysets.agreement.publicKeysetHandle.primary.key as HpkePublicKey
+            val signing = keysets.signing.publicKeysetHandle.primary.key as Ed25519PublicKey
+
+            return IdentityPublicKeys(
+                agreement = agreement.publicKeyBytes.toByteArray(),
+                signing = signing.publicKeyBytes.toByteArray(),
+            )
         }
-
-    /** Generates one HPKE receiving keyset and one Ed25519 signing keyset. */
-    private fun generate(): IdentityKeysets =
-        IdentityKeysets(
-            agreement = KeysetHandle.generateNew(agreementParameters, identityTinkConfiguration),
-            signing =
-                KeysetHandle.generateNew(
-                    Ed25519Parameters.create(Ed25519Parameters.Variant.NO_PREFIX),
-                    identityTinkConfiguration,
-                )
-        )
-
-    /** Extracts the public key bytes from the primary keys in [keysets]. */
-    @AccessesPartialKey
-    private fun publicKeys(keysets: IdentityKeysets): IdentityPublicKeys {
-        val agreement = keysets.agreement.publicKeysetHandle.primary.key as HpkePublicKey
-        val signing = keysets.signing.publicKeysetHandle.primary.key as Ed25519PublicKey
-
-        return IdentityPublicKeys(
-            agreement = agreement.publicKeyBytes.toByteArray(),
-            signing = signing.publicKeyBytes.toByteArray(),
-        )
-    }
     }

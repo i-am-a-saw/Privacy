@@ -123,7 +123,7 @@ class DevicePreferences(
         check(owner == userId) { "Stored identity belongs to a different account" }
         return WrappedIdentityKeys(
             agreement = checkNotNull(agreement) { "Stored agreement keyset is missing" },
-            signing = checkNotNull(signing) { "Stored signing keyset is missing" }
+            signing = checkNotNull(signing) { "Stored signing keyset is missing" },
         )
     }
 

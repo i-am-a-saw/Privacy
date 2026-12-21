@@ -174,39 +174,41 @@ class AppViewModel
             }
         }
 
-    private suspend fun loadProfile(userId: UserId) {
-        when (val result = profileRepository.fetchOwnProfile()) {
-            is AppResult.Failure -> {
-                mutableStartupError.value = result.error
-            }
+        private suspend fun loadProfile(userId: UserId) {
+            when (val result = profileRepository.fetchOwnProfile()) {
+                is AppResult.Failure -> {
+                    mutableStartupError.value = result.error
+                }
 
-            is AppResult.Success -> {
-                val profile = result.value
-                when {
-                    profile == null -> {
-                        mutableNotificationConversationId.value = null
-                        mutableAppState.value = AppState.NeedsProfile
+                is AppResult.Success -> {
+                    val profile = result.value
+                    when {
+                        profile == null -> {
+                            mutableNotificationConversationId.value = null
+                            mutableAppState.value = AppState.NeedsProfile
+                        }
+
+                        profile.id != userId -> {
+                            mutableStartupError.value = AppError.Unknown()
+                        }
+
+                        else -> {
+                            prepareIdentity(userId)
+                        }
                     }
-
-                    profile.id != userId -> {
-                        mutableStartupError.value = AppError.Unknown()
-                    }
-
-                    else -> prepareIdentity(userId)
                 }
             }
         }
-    }
 
-    private suspend fun prepareIdentity(userId: UserId) {
-        when (val result = keyRepository.ensurePublished(userId)) {
-            is AppResult.Success -> {
-                mutableAppState.value = AppState.Ready
-            }
+        private suspend fun prepareIdentity(userId: UserId) {
+            when (val result = keyRepository.ensurePublished(userId)) {
+                is AppResult.Success -> {
+                    mutableAppState.value = AppState.Ready
+                }
 
-            is AppResult.Failure -> {
-                mutableStartupError.value = result.error
+                is AppResult.Failure -> {
+                    mutableStartupError.value = result.error
+                }
             }
         }
-    }
     }
