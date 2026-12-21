@@ -4,6 +4,7 @@ import com.iamasaw.privacy.core.data.repository.defaults.DefaultAuthRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultContactRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultConversationRepository
+import com.iamasaw.privacy.core.data.repository.defaults.DefaultKeyRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultLocalDataRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultMessageRepository
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultPrivacySettingsRepository
@@ -65,4 +66,8 @@ abstract class DataModule {
     /** Binds the DataStore-backed repository that supplies privacy choices. */
     @Binds
     abstract fun bindPrivacySettings(impl: DefaultPrivacySettingsRepository): PrivacySettingsRepository
+
+    /** Binds [impl] to prepare and publish the signed-in account's identity keys. */
+    @Binds
+    abstract fun bindKeyRepository(impl: DefaultKeyRepository): KeyRepository
 }
