@@ -6,7 +6,7 @@ import com.iamasaw.privacy.core.crypto.IdentityKeyManager
 import com.iamasaw.privacy.core.data.mapper.runCatchingApp
 import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.model.UserId
-import com.iamasaw.privacy.core.network.dto.IdentityKeyInsertDto
+import com.iamasaw.privacy.core.network.dto.IdentityKeyDto
 import com.iamasaw.privacy.core.network.identity.IdentityKeyRemoteDataSource
 import javax.inject.Inject
 
@@ -23,7 +23,7 @@ class DefaultKeyRepository
                 val keys = manager.getOrCreatePublicKeys(userId.value)
 
                 remote.publish(
-                    IdentityKeyInsertDto(
+                    IdentityKeyDto(
                         userId.value,
                         keys.agreement,
                         keys.signing,
