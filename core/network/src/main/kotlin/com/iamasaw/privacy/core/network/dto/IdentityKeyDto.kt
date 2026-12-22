@@ -3,9 +3,9 @@ package com.iamasaw.privacy.core.network.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Carries one account's raw public keys and their algorithm ID to Supabase. */
+/** Carries one account's raw public identity keys and their algorithm ID between the app and Supabase. */
 @Serializable
-data class IdentityKeyInsertDto(
+data class IdentityKeyDto(
     @SerialName("user_id")
     val userId: String,
     @SerialName("agreement_key")

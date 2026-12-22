@@ -1,34 +1,55 @@
 package com.iamasaw.privacy.core.data.repository.defaults
 
 import com.iamasaw.privacy.core.common.result.AppResult
+import com.iamasaw.privacy.core.common.time.Clock
 import com.iamasaw.privacy.core.crypto.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.crypto.IdentityKeyManager
 import com.iamasaw.privacy.core.data.mapper.runCatchingApp
+import com.iamasaw.privacy.core.data.repository.CurrentChatUser
 import com.iamasaw.privacy.core.data.repository.KeyRepository
+import com.iamasaw.privacy.core.data.repository.PeerKeyPins
+import com.iamasaw.privacy.core.data.repository.PeerKeyResult
+import com.iamasaw.privacy.core.database.MessengerDatabase
 import com.iamasaw.privacy.core.model.UserId
-import com.iamasaw.privacy.core.network.dto.IdentityKeyInsertDto
+import com.iamasaw.privacy.core.network.dto.IdentityKeyDto
 import com.iamasaw.privacy.core.network.identity.IdentityKeyRemoteDataSource
 import javax.inject.Inject
 
-/** Publishes raw public keys after the local private identity has been saved. */
+/** Publishes the local identity and keeps track of public key pairs pinned for peers. */
 class DefaultKeyRepository
     @Inject
-    constructor(
+    internal constructor(
         private val manager: IdentityKeyManager,
         private val remote: IdentityKeyRemoteDataSource,
+        private val database: MessengerDatabase,
+        private val currentUser: CurrentChatUser,
+        private val clock: Clock,
     ) : KeyRepository {
+        private val peerPins = PeerKeyPins(database, currentUser, clock, remote::fetch)
+
         /** Loads or creates the local identity for [userId], then publishes its public keys. */
         override suspend fun ensurePublished(userId: UserId): AppResult<Unit> =
             runCatchingApp {
                 val keys = manager.getOrCreatePublicKeys(userId.value)
 
                 remote.publish(
-                    IdentityKeyInsertDto(
+                    IdentityKeyDto(
                         userId.value,
                         keys.agreement,
                         keys.signing,
                         IDENTITY_KEY_ALGORITHM,
                     ),
                 )
+            }
+
+        /**
+         * Refreshes the peer's public keys and maps lookup failures to the app's result type.
+         */
+        override suspend fun refreshPeerKey(
+            ownerId: UserId,
+            peerId: UserId,
+        ): AppResult<PeerKeyResult> =
+            runCatchingApp {
+                peerPins.refresh(ownerId, peerId)
             }
     }

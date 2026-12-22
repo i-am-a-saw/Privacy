@@ -7,7 +7,9 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.repository.ChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
+import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
+import com.iamasaw.privacy.core.data.repository.PeerKeyResult
 import com.iamasaw.privacy.core.data.repository.ReceiptRepository
 import com.iamasaw.privacy.core.data.repository.ReceiptUpdate
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
@@ -56,6 +58,19 @@ class ChatViewModelTest {
             )
             assertEquals(UserId("alice"), f.vm.uiState.value.ownerId)
             assertFalse(f.vm.uiState.value.loading)
+        }
+
+    /** Verifies that opening the chat checks the peer key once even as the draft changes. */
+    @Test
+    fun chatOpenRefreshesThePeerKeyOnce() =
+        runTest {
+            val f = Fixture()
+            runCurrent()
+
+            f.vm.onAction(ChatAction.DraftChanged("Hello"))
+            runCurrent()
+
+            assertEquals(listOf(UserId("alice") to UserId("user-bob")), f.keys.lookups)
         }
 
     @Test
@@ -188,6 +203,8 @@ private class Fixture(
     conversations: FakeConversations = FakeConversations(),
     val handle: SavedStateHandle = SavedStateHandle(),
 ) {
+    val keys = FakeChatKeyRepository()
+
     val vm =
         ChatViewModel(
             repository = messages,
@@ -198,6 +215,7 @@ private class Fixture(
             sendMessage = SendMessageUseCase(messages),
             savedStateHandle = handle,
             activeConversationTracker = ActiveConversationTracker(),
+            keyRepository = keys,
             key = ChatKey("chat"),
         )
 }
@@ -211,6 +229,23 @@ private object FakeChatPresenceRepository : ChatPresenceRepository {
         peer: UserId,
         typingEdits: Flow<Unit>,
     ): Flow<PeerChatActivity> = flowOf(PeerChatActivity())
+}
+
+/** Records peer lookups for the chat ViewModel tests. */
+private class FakeChatKeyRepository : KeyRepository {
+    val lookups = mutableListOf<Pair<UserId, UserId>>()
+
+    /** Returns successful publication for the test account. */
+    override suspend fun ensurePublished(userId: UserId): AppResult<Unit> = AppResult.Success(Unit)
+
+    /** Records [ownerId] and [peerId] and returns an empty lookup. */
+    override suspend fun refreshPeerKey(
+        ownerId: UserId,
+        peerId: UserId,
+    ): AppResult<PeerKeyResult> {
+        lookups.add(ownerId to peerId)
+        return AppResult.Success(PeerKeyResult.Missing)
+    }
 }
 
 private object FakeReceiptRepository : ReceiptRepository {
