@@ -28,9 +28,9 @@ data class PeerKeyEntity(
     @ColumnInfo(name = "owner_id") val ownerId: String,
     @ColumnInfo(name = "user_id") val userId: String,
     val algorithm: String,
-    @ColumnInfo(name = "agreement_key") val agreementKey: String,
-    @ColumnInfo(name = "signing_key") val signingKey: String,
-    @ColumnInfo(name = "first_seen_at_micros") val firstSeenAtMicros: String,
-    @ColumnInfo(name = "verified_at_micros") val verifiedAtMicros: String,
+    @ColumnInfo(name = "agreement_key") val agreementKey: ByteArray,
+    @ColumnInfo(name = "signing_key") val signingKey: ByteArray,
+    @ColumnInfo(name = "first_seen_at_micros") val firstSeenAtMicros: Long,
+    @ColumnInfo(name = "verified_at_micros") val verifiedAtMicros: Long?,
     val status: PeerKeyStatus,
 )
