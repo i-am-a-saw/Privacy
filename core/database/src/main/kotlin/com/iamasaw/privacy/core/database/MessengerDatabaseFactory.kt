@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.iamasaw.privacy.core.database.migration.Migration1to2
 import com.iamasaw.privacy.core.database.migration.Migration2to3
+import com.iamasaw.privacy.core.database.migration.Migration3to4
 import kotlinx.coroutines.CoroutineDispatcher
 
 private const val DATABASE_NAME = "messenger.db"
@@ -27,5 +28,6 @@ object MessengerDatabaseFactory {
             .setQueryCoroutineContext(queryDispatcher)
             .addMigrations(Migration1to2)
             .addMigrations(Migration2to3)
+            .addMigrations(Migration3to4)
             .build()
 }
