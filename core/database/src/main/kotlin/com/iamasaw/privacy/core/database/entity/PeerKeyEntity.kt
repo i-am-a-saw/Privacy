@@ -22,7 +22,7 @@ enum class PeerKeyStatus {
  */
 @Entity(
     tableName = "peer_keys",
-    primaryKeys = ["owner_id", "user_id"]
+    primaryKeys = ["owner_id", "user_id"],
 )
 data class PeerKeyEntity(
     @ColumnInfo(name = "owner_id") val ownerId: String,

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.iamasaw.privacy.core.common.error.AppError
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.KeyRepository
+import com.iamasaw.privacy.core.data.repository.PeerKeyResult
 import com.iamasaw.privacy.core.data.usecase.SignOutUseCase
 import com.iamasaw.privacy.core.model.SessionState
 import com.iamasaw.privacy.core.model.User
@@ -30,7 +31,7 @@ class AppViewModelTest {
         authRepository: FakeAuthRepository,
         profileRepository: FakeProfileRepository,
         localData: FakeLocalDataRepository = FakeLocalDataRepository(),
-        keyRepository: KeyRepository = KeyRepository { AppResult.Success(Unit) },
+        keyRepository: KeyRepository = keyRepositoryForTest { AppResult.Success(Unit) },
     ) = AppViewModel(
         authRepository = authRepository,
         profileRepository = profileRepository,
@@ -38,6 +39,19 @@ class AppViewModelTest {
         signOutUseCase = SignOutUseCase(authRepository, localData),
         savedStateHandle = SavedStateHandle(),
     )
+
+    /** Supplies the publication behavior used by the app startup tests. */
+    private fun keyRepositoryForTest(publish: suspend (UserId) -> AppResult<Unit>): KeyRepository =
+        object : KeyRepository {
+            /** Runs the test's publication response for [userId]. */
+            override suspend fun ensurePublished(userId: UserId): AppResult<Unit> = publish(userId)
+
+            /** Returns an empty peer lookup for tests that exercise identity publication. */
+            override suspend fun refreshPeerKey(
+                ownerId: UserId,
+                peerId: UserId,
+            ): AppResult<PeerKeyResult> = AppResult.Success(PeerKeyResult.Missing)
+        }
 
     private fun profilesWithExistingUser(userId: UserId) =
         FakeProfileRepository().apply {
@@ -60,7 +74,7 @@ class AppViewModelTest {
             val auth = FakeAuthRepository()
             var attempts = 0
             val keyRepository =
-                KeyRepository { requestedUser ->
+                keyRepositoryForTest { requestedUser ->
                     assertEquals(userId, requestedUser)
                     attempts += 1
 

@@ -22,7 +22,7 @@ internal class PeerKeyPins(
 
     suspend fun refresh(
         ownerId: UserId,
-        peerId: UserId
+        peerId: UserId,
     ): PeerKeyResult {
         require(ownerId != peerId) { "Cannot pin your own identity as a peer" }
         currentUser.check(ownerId)
@@ -41,10 +41,22 @@ internal class PeerKeyPins(
             val pinned = pins.find(ownerId.value, peerId.value)
 
             when {
-                pinned?.status == PeerKeyStatus.CHANGED -> PeerKeyResult.Changed
-                published == null -> PeerKeyResult.Missing
-                pinned == null -> insertFirstPin(ownerId, published)
-                pinned.matches(published) -> pinned.toAvailable()
+                pinned?.status == PeerKeyStatus.CHANGED -> {
+                    PeerKeyResult.Changed
+                }
+
+                published == null -> {
+                    PeerKeyResult.Missing
+                }
+
+                pinned == null -> {
+                    insertFirstPin(ownerId, published)
+                }
+
+                pinned.matches(published) -> {
+                    pinned.toAvailable()
+                }
+
                 else -> {
                     pins.markChanged(ownerId.value, peerId.value)
                     PeerKeyResult.Changed
@@ -58,7 +70,7 @@ internal class PeerKeyPins(
      */
     private suspend fun insertFirstPin(
         ownerId: UserId,
-        published: IdentityKeyDto
+        published: IdentityKeyDto,
     ): PeerKeyResult.Available {
         require(published.algorithm == IDENTITY_KEY_ALGORITHM) { "Unsupported peer key algorithm" }
         require(published.agreementKey.size == PUBLIC_KEY_BYTES) { "Invalid agreement key length" }
@@ -85,8 +97,8 @@ internal class PeerKeyPins(
      */
     private fun PeerKeyEntity.matches(published: IdentityKeyDto): Boolean =
         algorithm == published.algorithm &&
-                agreementKey.contentEquals(published.agreementKey) &&
-                signingKey.contentEquals(published.signingKey)
+            agreementKey.contentEquals(published.agreementKey) &&
+            signingKey.contentEquals(published.signingKey)
 
     /**
      * Returns the key material and verification time from the saved pin.

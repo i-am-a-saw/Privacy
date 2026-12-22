@@ -25,7 +25,7 @@ interface PeerKeyDao {
             UPDATE peer_keys
             SET status = 'CHANGED'
             WHERE owner_id = :ownerId AND user_id = :userId
-        """
+        """,
     )
     suspend fun markChanged(
         ownerId: String,

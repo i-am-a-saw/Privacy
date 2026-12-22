@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(6);
+select plan(8);
 
 insert into auth.users (id, email) values
     ('74000000-0000-4000-8000-000000000001', 'identity-alice@example.invalid'),
@@ -57,6 +57,44 @@ with changed as (
 select is(
     (select count(*) from changed), 0::bigint,
     'Bob cannot replace Alice''s signing key'
+);
+
+-- A direct chat grants read access to public keys.
+reset role;
+
+insert into public.conversations (id, type, direct_key, created_by)
+values (
+    '74000000-0000-4000-8000-000000000010',
+    'direct',
+    '74000000-0000-4000-8000-000000000001:' ||
+        '74000000-0000-4000-8000-000000000002',
+    '74000000-0000-4000-8000-000000000001'
+);
+
+insert into public.conversation_members (conversation_id, user_id) values
+    ('74000000-0000-4000-8000-000000000010', '74000000-0000-4000-8000-000000000001'),
+    ('74000000-0000-4000-8000-000000000010', '74000000-0000-4000-8000-000000000002');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '74000000-0000-4000-8000-000000000002';
+
+select is(
+    (select count(*) from public.identity_keys
+     where user_id = '74000000-0000-4000-8000-000000000001'),
+    1::bigint,
+    'Bob can read Alice''s public keys after they share a direct chat'
+);
+
+with changed as (
+    update public.identity_keys
+    set signing_key = decode(repeat('44', 32), 'hex')
+    where user_id = '74000000-0000-4000-8000-000000000001'
+    returning user_id
+)
+select is(
+    (select count(*) from changed),
+    0::bigint,
+    'Sharing a direct chat still gives Bob no write access to Alice''s keys'
 );
 
 select * from finish();

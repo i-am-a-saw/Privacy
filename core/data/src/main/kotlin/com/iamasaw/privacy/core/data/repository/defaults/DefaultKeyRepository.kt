@@ -24,7 +24,7 @@ class DefaultKeyRepository
         private val database: MessengerDatabase,
         private val currentUser: CurrentChatUser,
         private val clock: Clock,
-        ) : KeyRepository {
+    ) : KeyRepository {
         private val peerPins = PeerKeyPins(database, currentUser, clock, remote::fetch)
 
         /** Loads or creates the local identity for [userId], then publishes its public keys. */
