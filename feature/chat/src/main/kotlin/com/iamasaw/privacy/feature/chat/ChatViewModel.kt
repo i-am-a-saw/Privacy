@@ -8,6 +8,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.repository.ChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
+import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.ReceiptRepository
 import com.iamasaw.privacy.core.domain.SendMessageUseCase
@@ -29,8 +30,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,6 +54,7 @@ class ChatViewModel
         private val activeConversationTracker: ActiveConversationTracker,
         private val presence: ChatPresenceRepository,
         private val receipts: ReceiptRepository,
+        private val keyRepository: KeyRepository,
         @Assisted val key: ChatKey,
     ) : ViewModel() {
         private val conversationId = ConversationId(key.conversationId)
@@ -71,6 +76,7 @@ class ChatViewModel
 
         init {
             loadMetadata()
+            refreshPeerKeyOnOpen()
         }
 
         fun onAction(action: ChatAction) {
@@ -125,6 +131,22 @@ class ChatViewModel
                 }.catch {
                     mutableUiState.update { it.copy(loading = false, error = ChatError.LOAD) }
                 }.launchIn(viewModelScope)
+        }
+
+        /**
+         * Refreshes the peer key when the signed-in account and chat peer become available.
+         */
+        private fun refreshPeerKeyOnOpen() {
+            viewModelScope.launch {
+                uiState
+                    .map { it.ownerId to it.conversation?.peer?.id }
+                    .distinctUntilChanged()
+                    .collectLatest { (owner, peer) ->
+                        if (owner != null && peer != null && owner != peer) {
+                            keyRepository.refreshPeerKey(owner, peer)
+                        }
+                    }
+            }
         }
 
         private fun setDraft(text: String) {
