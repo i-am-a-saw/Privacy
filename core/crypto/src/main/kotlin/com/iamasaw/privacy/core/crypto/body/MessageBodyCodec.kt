@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.body
 
 import kotlinx.serialization.json.Json
 

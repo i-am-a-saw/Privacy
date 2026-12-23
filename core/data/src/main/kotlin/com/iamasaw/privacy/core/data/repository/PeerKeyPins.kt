@@ -1,7 +1,7 @@
 package com.iamasaw.privacy.core.data.repository
 
 import com.iamasaw.privacy.core.common.time.Clock
-import com.iamasaw.privacy.core.crypto.IDENTITY_KEY_ALGORITHM
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.mapper.toEpochMicros
 import com.iamasaw.privacy.core.database.MessengerDatabase
 import com.iamasaw.privacy.core.database.entity.PeerKeyEntity

@@ -1,5 +1,6 @@
 package com.iamasaw.privacy.core.crypto
 
+import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Test

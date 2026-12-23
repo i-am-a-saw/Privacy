@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.cipher
 
 /** Looks up message ciphers by suite. Each suite may be registered only once. */
 class CipherRegistry(

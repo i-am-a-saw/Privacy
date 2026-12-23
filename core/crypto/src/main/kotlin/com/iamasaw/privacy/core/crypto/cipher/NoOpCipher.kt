@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.cipher
 
 /** A development cipher for [CipherSuite.NONE_V0] that copies bytes without encrypting them. */
 class NoOpCipher : MessageCipher {

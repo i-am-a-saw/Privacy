@@ -1,10 +1,10 @@
 package com.iamasaw.privacy.core.data.mapper
 
-import com.iamasaw.privacy.core.crypto.CipherRegistry
-import com.iamasaw.privacy.core.crypto.CipherSuite
-import com.iamasaw.privacy.core.crypto.MessageBody
-import com.iamasaw.privacy.core.crypto.MessageBodyCodec
-import com.iamasaw.privacy.core.crypto.MessageBodyType
+import com.iamasaw.privacy.core.crypto.body.MessageBody
+import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.body.MessageBodyType
+import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UserId

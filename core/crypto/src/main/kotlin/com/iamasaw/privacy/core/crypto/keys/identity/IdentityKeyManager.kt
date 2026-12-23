@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.keys.identity
 
 import com.google.crypto.tink.AccessesPartialKey
 import com.google.crypto.tink.Configuration

@@ -1,5 +1,6 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.envelope
 
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import java.util.UUID
 
 internal const val ENVELOPE_FORMAT_VERSION = 1

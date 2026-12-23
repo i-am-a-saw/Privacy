@@ -1,8 +1,8 @@
 package com.iamasaw.privacy.core.data.mapper
 
-import com.iamasaw.privacy.core.crypto.CipherRegistry
-import com.iamasaw.privacy.core.crypto.MessageBodyCodec
-import com.iamasaw.privacy.core.crypto.NoOpCipher
+import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
+import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
 import com.iamasaw.privacy.core.data.repository.isPermanentSendStatus
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.model.MessageStatus

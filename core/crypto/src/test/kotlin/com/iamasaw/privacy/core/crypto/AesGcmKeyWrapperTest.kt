@@ -1,5 +1,7 @@
 package com.iamasaw.privacy.core.crypto
 
+import com.iamasaw.privacy.core.crypto.keys.wrapping.AesGcmKeyWrapper
+import com.iamasaw.privacy.core.crypto.keys.wrapping.KeyWrapper
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

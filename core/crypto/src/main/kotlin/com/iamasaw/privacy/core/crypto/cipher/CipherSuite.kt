@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.cipher
 
 /** Identifies the cipher used to produce a message payload. */
 @JvmInline

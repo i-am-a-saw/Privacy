@@ -1,6 +1,8 @@
 package com.iamasaw.privacy.core.crypto
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.iamasaw.privacy.core.crypto.keys.wrapping.AndroidKeystoreKeyWrapper
+import com.iamasaw.privacy.core.crypto.keys.wrapping.KeyWrapper
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse

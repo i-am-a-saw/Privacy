@@ -2,8 +2,8 @@ package com.iamasaw.privacy.core.data.repository.defaults
 
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
-import com.iamasaw.privacy.core.crypto.IDENTITY_KEY_ALGORITHM
-import com.iamasaw.privacy.core.crypto.IdentityKeyManager
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
+import com.iamasaw.privacy.core.crypto.keys.identity.IdentityKeyManager
 import com.iamasaw.privacy.core.data.mapper.runCatchingApp
 import com.iamasaw.privacy.core.data.repository.CurrentChatUser
 import com.iamasaw.privacy.core.data.repository.KeyRepository

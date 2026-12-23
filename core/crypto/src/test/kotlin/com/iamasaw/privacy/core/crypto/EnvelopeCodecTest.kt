@@ -1,5 +1,8 @@
 package com.iamasaw.privacy.core.crypto
 
+import com.iamasaw.privacy.core.crypto.envelope.Envelope
+import com.iamasaw.privacy.core.crypto.envelope.EnvelopeCodec
+import com.iamasaw.privacy.core.crypto.envelope.EnvelopeHeader
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

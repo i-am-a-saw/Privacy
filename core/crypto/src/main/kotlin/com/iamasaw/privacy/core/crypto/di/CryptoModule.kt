@@ -1,10 +1,10 @@
 package com.iamasaw.privacy.core.crypto.di
 
-import com.iamasaw.privacy.core.crypto.AndroidKeystoreKeyWrapper
-import com.iamasaw.privacy.core.crypto.CipherRegistry
-import com.iamasaw.privacy.core.crypto.KeyWrapper
-import com.iamasaw.privacy.core.crypto.MessageBodyCodec
-import com.iamasaw.privacy.core.crypto.NoOpCipher
+import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
+import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
+import com.iamasaw.privacy.core.crypto.keys.wrapping.AndroidKeystoreKeyWrapper
+import com.iamasaw.privacy.core.crypto.keys.wrapping.KeyWrapper
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

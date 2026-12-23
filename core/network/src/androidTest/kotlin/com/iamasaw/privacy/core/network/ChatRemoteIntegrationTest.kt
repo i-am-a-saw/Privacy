@@ -1,9 +1,9 @@
 package com.iamasaw.privacy.core.network
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.iamasaw.privacy.core.crypto.MessageBody
-import com.iamasaw.privacy.core.crypto.MessageBodyCodec
-import com.iamasaw.privacy.core.crypto.MessageBodyType
+import com.iamasaw.privacy.core.crypto.body.MessageBody
+import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.body.MessageBodyType
 import com.iamasaw.privacy.core.network.conversation.SupabaseConversationRemoteDataSource
 import com.iamasaw.privacy.core.network.dto.MessageCursorDto
 import com.iamasaw.privacy.core.network.dto.MessageInsertDto

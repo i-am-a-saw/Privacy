@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.cipher
 
 /** Converts between plaintext and message payload bytes according to [suite]. */
 interface MessageCipher {
