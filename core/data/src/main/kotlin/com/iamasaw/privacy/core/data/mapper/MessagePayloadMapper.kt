@@ -29,20 +29,25 @@ internal class MessagePayloadMapper
         private val keys: KeyRepository,
     ) {
         /** Encodes [message] as an A1 insert addressed to the conversation's peer. */
-        suspend fun outgoing(message: MessageEntity, peer: UserId): MessageInsertDto {
+        suspend fun outgoing(
+            message: MessageEntity,
+            peer: UserId,
+        ): MessageInsertDto {
             val owner = UserId(message.senderId)
             val key = requirePeerKey(owner, peer)
             val cipher = ciphers.forSuite(CipherSuite.A1_V1)
-            val body = MessageBody(
-                type = MessageBodyType.TEXT,
-                text = message.text,
-                clientTime = message.localCreatedAtMicros.toInstantFromMicros()
-            )
-            val context = EncryptContext(
-                address = MessageAddress(message.senderId, peer.value, message.conversationId, message.id),
-                createdAtMicros = message.localCreatedAtMicros,
-                recipientAgreementKey = key.agreementKey,
-            )
+            val body =
+                MessageBody(
+                    type = MessageBodyType.TEXT,
+                    text = message.text,
+                    clientTime = message.localCreatedAtMicros.toInstantFromMicros(),
+                )
+            val context =
+                EncryptContext(
+                    address = MessageAddress(message.senderId, peer.value, message.conversationId, message.id),
+                    createdAtMicros = message.localCreatedAtMicros,
+                    recipientAgreementKey = key.agreementKey,
+                )
 
             return MessageInsertDto(
                 id = message.id,
@@ -62,17 +67,18 @@ internal class MessagePayloadMapper
             peer: UserId,
         ): MessageEntity {
             val cipher = ciphers.forSuite(CipherSuite(message.cipherSuite))
-            val context = if (cipher.suite == CipherSuite.A1_V1) {
-                require(message.senderId == peer.value) { "Unexpected conversation sender" }
-                val key = requirePeerKey(owner, peer)
+            val context =
+                if (cipher.suite == CipherSuite.A1_V1) {
+                    require(message.senderId == peer.value) { "Unexpected conversation sender" }
+                    val key = requirePeerKey(owner, peer)
 
-                DecryptContext(
-                    address = MessageAddress(peer.value, owner.value, message.conversationId, message.id),
-                    senderSigningKey = key.signingKey,
-                )
-            } else {
-                null
-            }
+                    DecryptContext(
+                        address = MessageAddress(peer.value, owner.value, message.conversationId, message.id),
+                        senderSigningKey = key.signingKey,
+                    )
+                } else {
+                    null
+                }
             val body = codec.decode(cipher.decrypt(message.payload, context))
             require(body.type == MessageBodyType.TEXT)
 
@@ -91,7 +97,10 @@ internal class MessagePayloadMapper
         /**
          * Applies [response]'s server timestamp to [local] after checking its message and sender IDs.
          */
-        fun acknowledge(local: MessageEntity, response: MessageDto): MessageEntity {
+        fun acknowledge(
+            local: MessageEntity,
+            response: MessageDto,
+        ): MessageEntity {
             check(response.id == local.id && response.conversationId == local.conversationId) {
                 "Unexpected acknowledged message"
             }
@@ -105,20 +114,28 @@ internal class MessagePayloadMapper
         }
 
         /** Returns the usable pin for [peer] under [owner], or fails if the key lookup cannot be trusted. */
-        private suspend fun requirePeerKey(owner: UserId, peer: UserId): PeerKeyResult.Available {
+        private suspend fun requirePeerKey(
+            owner: UserId,
+            peer: UserId,
+        ): PeerKeyResult.Available {
             val result = keys.refreshPeerKey(owner, peer)
             check(result is AppResult.Success) { "Could not load peer keys" }
 
             return when (val key = result.value) {
                 is PeerKeyResult.Available -> {
                     require(key.userId == peer.value && key.algorithm == IDENTITY_KEY_ALGORITHM) {
-                       "Unexpected peer identity"
+                        "Unexpected peer identity"
                     }
                     key
                 }
 
-                PeerKeyResult.Missing -> error("Peer has not published an identity")
-                PeerKeyResult.Changed -> throw IllegalArgumentException("Peer identity changed")
+                PeerKeyResult.Missing -> {
+                    error("Peer has not published an identity")
+                }
+
+                PeerKeyResult.Changed -> {
+                    throw IllegalArgumentException("Peer identity changed")
+                }
             }
         }
     }

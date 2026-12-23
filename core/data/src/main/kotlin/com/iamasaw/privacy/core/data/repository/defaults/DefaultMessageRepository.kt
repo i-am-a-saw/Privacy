@@ -289,9 +289,10 @@ class DefaultMessageRepository
          * Finds the expected peer in the saved direct conversation.
          */
         private suspend fun requireConversationPeer(conversationId: String): UserId {
-            val conversation = checkNotNull(conversationDao.getById(conversationId)) {
-                "Missing conversation"
-            }
+            val conversation =
+                checkNotNull(conversationDao.getById(conversationId)) {
+                    "Missing conversation"
+                }
 
             return UserId(conversation.peerUserId)
         }
@@ -378,7 +379,10 @@ class DefaultMessageRepository
          * Decodes a peer or legacy row. For an owner A1 row, applies the acknowledgement to its local copy.
          * Returns null when copy is absent.
          */
-        private suspend fun decodeFetchedMessage(message: MessageDto, owner: UserId): MessageEntity? =
+        private suspend fun decodeFetchedMessage(
+            message: MessageDto,
+            owner: UserId,
+        ): MessageEntity? =
             if (message.senderId == owner.value && message.cipherSuite == CipherSuite.A1_V1.value) {
                 messages.getById(message.id)?.let { local -> payloads.acknowledge(local, message) }
             } else {

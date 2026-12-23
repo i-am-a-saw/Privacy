@@ -30,14 +30,14 @@ import javax.inject.Inject
 class A1Cipher internal constructor(
     private val loadIdentity: suspend (String) -> IdentityKeysets?,
     private val ioDispatcher: CoroutineDispatcher,
-) : MessageCipher{
+) : MessageCipher {
     /**
      * Loads account identities from their wrapped device storage.
      */
     @Inject
     internal constructor(
         store: IdentityKeyStore,
-        @Dispatcher(MessengerDispatchers.IO) ioDispatcher: CoroutineDispatcher
+        @Dispatcher(MessengerDispatchers.IO) ioDispatcher: CoroutineDispatcher,
     ) : this(store::load, ioDispatcher)
 
     /**
@@ -56,21 +56,25 @@ class A1Cipher internal constructor(
         withContext(ioDispatcher) {
             val input = requireNotNull(context) { "Missing encryption context" }
             val header = input.address.toHeader(input.createdAtMicros)
-            val sender = checkNotNull(loadIdentity(input.address.senderId)) {
-                "Missing sender identity"
-            }
+            val sender =
+                checkNotNull(loadIdentity(input.address.senderId)) {
+                    "Missing sender identity"
+                }
 
-            val recipientKey = HpkePublicKey.create(
-                agreementParameters,
-                Bytes.copyFrom(input.recipientAgreementKey),
-                null
-            )
-            val encryptor = publicKeyset(recipientKey)
-                .getPrimitive(identityTinkConfiguration, HybridEncrypt::class.java)
+            val recipientKey =
+                HpkePublicKey.create(
+                    agreementParameters,
+                    Bytes.copyFrom(input.recipientAgreementKey),
+                    null,
+                )
+            val encryptor =
+                publicKeyset(recipientKey)
+                    .getPrimitive(identityTinkConfiguration, HybridEncrypt::class.java)
             val ciphertext = encryptor.encrypt(plaintext, EnvelopeCodec.encodeHeader(header))
 
-            val signer = sender.signing
-                .getPrimitive(identityTinkConfiguration, PublicKeySign::class.java)
+            val signer =
+                sender.signing
+                    .getPrimitive(identityTinkConfiguration, PublicKeySign::class.java)
             val signature = signer.sign(EnvelopeCodec.encodeSigningInput(header, ciphertext))
 
             EnvelopeCodec.encode(Envelope(header, ciphertext, signature))
@@ -94,18 +98,21 @@ class A1Cipher internal constructor(
             }
 
             val senderKey = Ed25519PublicKey.create(Bytes.copyFrom(input.senderSigningKey))
-            val verifier = publicKeyset(senderKey)
-                .getPrimitive(identityTinkConfiguration, PublicKeyVerify::class.java)
+            val verifier =
+                publicKeyset(senderKey)
+                    .getPrimitive(identityTinkConfiguration, PublicKeyVerify::class.java)
             verifier.verify(
                 envelope.signature,
-                EnvelopeCodec.encodeSigningInput(header, envelope.ciphertext)
+                EnvelopeCodec.encodeSigningInput(header, envelope.ciphertext),
             )
 
-            val recipient = checkNotNull(loadIdentity(input.address.recipientId)) {
-                "Missing recipient identity"
-            }
-            val decryptor = recipient.agreement
-                .getPrimitive(identityTinkConfiguration, HybridDecrypt::class.java)
+            val recipient =
+                checkNotNull(loadIdentity(input.address.recipientId)) {
+                    "Missing recipient identity"
+                }
+            val decryptor =
+                recipient.agreement
+                    .getPrimitive(identityTinkConfiguration, HybridDecrypt::class.java)
             decryptor.decrypt(envelope.ciphertext, EnvelopeCodec.encodeHeader(header))
         }
 
@@ -113,7 +120,8 @@ class A1Cipher internal constructor(
      * Wraps an imported public [key] in a single-key Tink keyset.
      */
     private fun publicKeyset(key: Key): KeysetHandle =
-        KeysetHandle.newBuilder()
+        KeysetHandle
+            .newBuilder()
             .setConfiguration(identityTinkConfiguration)
             .addEntry(KeysetHandle.importKey(key).withRandomId().makePrimary())
             .build()

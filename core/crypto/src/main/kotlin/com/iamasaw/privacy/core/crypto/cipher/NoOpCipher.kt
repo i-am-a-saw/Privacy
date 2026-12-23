@@ -7,12 +7,12 @@ class NoOpCipher : MessageCipher {
     /** Returns a copy of legacy [plaintext] with the same byte values. */
     override suspend fun encrypt(
         plaintext: ByteArray,
-        context: EncryptContext?
+        context: EncryptContext?,
     ): ByteArray = plaintext.copyOf()
 
     /** Returns a copy of legacy [payload] with the same byte values. */
     override suspend fun decrypt(
         payload: ByteArray,
-        context: DecryptContext?
+        context: DecryptContext?,
     ): ByteArray = payload.copyOf()
 }
