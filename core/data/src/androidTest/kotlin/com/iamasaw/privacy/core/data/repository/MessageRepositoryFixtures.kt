@@ -4,10 +4,16 @@ import androidx.paging.PagingSource
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
+import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
 import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
 import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
+import com.iamasaw.privacy.core.crypto.cipher.DecryptContext
+import com.iamasaw.privacy.core.crypto.cipher.EncryptContext
+import com.iamasaw.privacy.core.crypto.cipher.MessageCipher
 import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultMessageRepository
 import com.iamasaw.privacy.core.database.MessengerDatabase
@@ -43,7 +49,8 @@ internal class MessageRepositoryFixture(
         return result.data
     }
 
-    fun addIncoming(sequence: Int): MessageDto =
+    /** Adds a server row from Bob addressed to Alice. */
+    suspend fun addIncoming(sequence: Int): MessageDto =
         remote.accept(
             mapper.outgoing(
                 MessageEntity(
@@ -53,8 +60,50 @@ internal class MessageRepositoryFixture(
                     text = "incoming-$sequence",
                     localCreatedAtMicros = sequence.toLong(),
                 ),
+                peer = UserId("alice"),
             ),
         )
+}
+
+/** Creates a mapper with stand-in A1 payloads and pins for database-backed tests. */
+internal fun testMessagePayloadMapper(): MessagePayloadMapper {
+    val cipher =
+        object : MessageCipher {
+            override val suite: CipherSuite = CipherSuite.A1_V1
+
+            /** Copies the body after checking that the mapper supplied an encryption context. */
+            override suspend fun encrypt(
+                plaintext: ByteArray,
+                context: EncryptContext?,
+            ): ByteArray {
+                checkNotNull(context)
+                return plaintext.copyOf()
+            }
+
+            /** Copies the body after checking that the mapper supplied a decryption context. */
+            override suspend fun decrypt(
+                payload: ByteArray,
+                context: DecryptContext?,
+            ): ByteArray {
+                checkNotNull(context)
+                return payload.copyOf()
+            }
+        }
+    val keys =
+        object : KeyRepository {
+            /** Reports that the fixture identity is published. */
+            override suspend fun ensurePublished(userId: UserId): AppResult<Unit> = AppResult.Success(Unit)
+
+            /** Supplies a stand-in pin for [peerId]. */
+            override suspend fun refreshPeerKey(
+                ownerId: UserId,
+                peerId: UserId,
+            ): AppResult<PeerKeyResult> =
+                AppResult.Success(
+                    PeerKeyResult.Available(peerId.value, IDENTITY_KEY_ALGORITHM, byteArrayOf(), byteArrayOf(), null),
+                )
+        }
+    return MessagePayloadMapper(MessageBodyCodec(), CipherRegistry(listOf(NoOpCipher(), cipher)), keys)
 }
 
 internal suspend fun withMessageRepository(block: suspend (MessageRepositoryFixture) -> Unit) {
@@ -80,7 +129,7 @@ internal suspend fun withMessageRepository(block: suspend (MessageRepositoryFixt
                     scheduled += owner to conversationId
                 }
             }
-        val mapper = MessagePayloadMapper(MessageBodyCodec(), CipherRegistry(listOf(NoOpCipher())))
+        val mapper = testMessagePayloadMapper()
         val repository =
             DefaultMessageRepository(
                 database,
