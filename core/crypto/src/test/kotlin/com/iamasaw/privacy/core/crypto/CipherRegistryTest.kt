@@ -1,5 +1,8 @@
 package com.iamasaw.privacy.core.crypto
 
+import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
+import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test

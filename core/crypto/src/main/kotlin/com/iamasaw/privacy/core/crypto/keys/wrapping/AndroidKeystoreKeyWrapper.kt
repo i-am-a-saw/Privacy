@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.keys.wrapping
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

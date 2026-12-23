@@ -1,8 +1,9 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.keys.identity
 
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.TinkProtoKeysetFormat
+import com.iamasaw.privacy.core.crypto.keys.wrapping.KeyWrapper
 import com.iamasaw.privacy.core.datastore.DevicePreferences
 import com.iamasaw.privacy.core.datastore.WrappedIdentityKeys
 import javax.inject.Inject

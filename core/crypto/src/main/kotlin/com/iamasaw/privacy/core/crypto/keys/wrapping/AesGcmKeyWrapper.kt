@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.keys.wrapping
 
 import javax.crypto.Cipher
 import javax.crypto.SecretKey

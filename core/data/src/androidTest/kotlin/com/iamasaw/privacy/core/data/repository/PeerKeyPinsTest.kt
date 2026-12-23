@@ -5,7 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.iamasaw.privacy.core.common.time.Clock
-import com.iamasaw.privacy.core.crypto.IDENTITY_KEY_ALGORITHM
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.database.MessengerDatabase
 import com.iamasaw.privacy.core.database.entity.PeerKeyStatus
 import com.iamasaw.privacy.core.model.UserId

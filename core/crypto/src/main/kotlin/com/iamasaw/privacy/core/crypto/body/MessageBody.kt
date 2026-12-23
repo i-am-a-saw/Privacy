@@ -1,4 +1,4 @@
-package com.iamasaw.privacy.core.crypto
+package com.iamasaw.privacy.core.crypto.body
 
 import android.annotation.SuppressLint
 import kotlinx.serialization.SerialName
