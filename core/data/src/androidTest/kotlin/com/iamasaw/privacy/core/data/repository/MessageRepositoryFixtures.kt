@@ -5,8 +5,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
 import com.iamasaw.privacy.core.common.time.Clock
-import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
 import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
 import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.repository.defaults.DefaultMessageRepository
