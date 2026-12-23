@@ -29,7 +29,10 @@ internal val identityTinkConfiguration: Configuration by lazy {
     RegistryConfiguration.get()
 }
 
-private val agreementParameters =
+/**
+ * Defines the HPKE parameters shared by Phase A receiving keys and the message cipher.
+ */
+internal val agreementParameters =
     HpkeParameters
         .builder()
         .setKemId(HpkeParameters.KemId.DHKEM_X25519_HKDF_SHA256)
