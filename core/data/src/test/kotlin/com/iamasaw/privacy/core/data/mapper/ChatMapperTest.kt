@@ -1,13 +1,20 @@
 package com.iamasaw.privacy.core.data.mapper
 
+import com.iamasaw.privacy.core.common.result.AppResult
+import com.iamasaw.privacy.core.crypto.body.MessageBody
 import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.body.MessageBodyType
 import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
+import com.iamasaw.privacy.core.data.repository.KeyRepository
+import com.iamasaw.privacy.core.data.repository.PeerKeyResult
 import com.iamasaw.privacy.core.data.repository.isPermanentSendStatus
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageDto
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,10 +22,22 @@ import org.junit.Test
 import java.time.Instant
 
 class ChatMapperTest {
+    private val codec = MessageBodyCodec()
     private val payloads =
         MessagePayloadMapper(
-            MessageBodyCodec(),
+            codec,
             CipherRegistry(listOf(NoOpCipher())),
+            object : KeyRepository {
+                /** Fails if legacy decoding attempts to publish an identity. */
+                override suspend fun ensurePublished(userId: UserId): AppResult<Unit> =
+                    error("Legacy decoding must not publish an identity")
+
+                /** Fails if legacy decoding attempts to fetch a peer key. */
+                override suspend fun refreshPeerKey(
+                    ownerId: UserId,
+                    peerId: UserId,
+                ): AppResult<PeerKeyResult> = error("Legacy decoding must not look up a peer key")
+            },
         )
 
     @Test
@@ -39,33 +58,19 @@ class ChatMapperTest {
         assertEquals(instant, (-1L).toInstantFromMicros())
     }
 
+    /** Checks that existing legacy history preserves its text and client timestamp without a key lookup. */
     @Test
-    fun messagePassesThroughCodecAndCipher() {
-        val original = row()
-        val request = payloads.outgoing(original)
+    fun legacyMessageDecodesWithoutPeerKeys() =
+        runBlocking {
+            val original = row()
+            val decoded = payloads.incoming(legacyMessage(original), UserId("bob"), UserId("alice"))
 
-        val decoded =
-            payloads.incoming(
-                MessageDto(
-                    request.id,
-                    request.conversationId,
-                    request.senderId,
-                    request.payload,
-                    request.cipherSuite,
-                    "2026-11-25T12:00:01.123456Z",
-                ),
-                UserId("bob"),
-            )
-
-        assertEquals(original.id, decoded.id)
-        assertEquals(original.text, decoded.text)
-        assertEquals(
-            original.localCreatedAtMicros,
-            decoded.localCreatedAtMicros,
-        )
-        assertEquals(MessageStatus.SENT.name, decoded.status)
-        assertTrue(decoded.isUnread)
-    }
+            assertEquals(original.id, decoded.id)
+            assertEquals(original.text, decoded.text)
+            assertEquals(original.localCreatedAtMicros, decoded.localCreatedAtMicros)
+            assertEquals(MessageStatus.SENT.name, decoded.status)
+            assertTrue(decoded.isUnread)
+        }
 
     @Test
     fun duplicateDoesNotRestoreUnreadOrDowngradeReadStatus() {
@@ -92,24 +97,13 @@ class ChatMapperTest {
         )
     }
 
+    /** Checks that the owner reading their own legacy message leaves it read. */
     @Test
-    fun ownMessageIsNotUnread() {
-        val request = payloads.outgoing(row())
-
-        val response =
-            MessageDto(
-                request.id,
-                request.conversationId,
-                request.senderId,
-                request.payload,
-                request.cipherSuite,
-                "2026-11-25T12:00:01Z",
-            )
-
-        assertFalse(
-            payloads.incoming(response, UserId("alice")).isUnread,
-        )
-    }
+    fun ownLegacyMessageIsNotUnread() =
+        runBlocking {
+            val response = legacyMessage(row())
+            assertFalse(payloads.incoming(response, UserId("alice"), UserId("bob")).isUnread)
+        }
 
     @Test
     fun sendPolicyDistinguishesRetryFromPermanentRejection() {
@@ -121,6 +115,20 @@ class ChatMapperTest {
             assertFalse(isPermanentSendStatus(it))
         }
     }
+
+    /** Encodes [row] in the plaintext format used by legacy server messages. */
+    private fun legacyMessage(row: MessageEntity): MessageDto =
+        MessageDto(
+            id = row.id,
+            conversationId = row.conversationId,
+            senderId = row.senderId,
+            payload =
+                codec.encode(
+                    MessageBody(MessageBodyType.TEXT, row.text, row.localCreatedAtMicros.toInstantFromMicros()),
+                ),
+            cipherSuite = CipherSuite.NONE_V0.value,
+            createdAt = "2026-11-25T12:00:01.123456Z",
+        )
 
     private fun row(): MessageEntity =
         MessageEntity(

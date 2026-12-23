@@ -6,6 +6,7 @@ import com.iamasaw.privacy.core.crypto.body.MessageBodyType
 import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -103,15 +104,17 @@ class MessageBodyCodecTest {
         }
     }
 
+    /** Checks that the body survives encoding, legacy cipher processing, and decoding. */
     @Test
-    fun `body survives the complete codec and cipher pipeline`() {
-        val body = MessageBody(MessageBodyType.TEXT, "Hello", clientTime)
-        val registry = CipherRegistry(listOf(NoOpCipher()))
-        val cipher = registry.forSuite(CipherSuite.NONE_V0)
+    fun `body survives the complete codec and cipher pipeline`() =
+        runBlocking {
+            val body = MessageBody(MessageBodyType.TEXT, "Hello", clientTime)
+            val registry = CipherRegistry(listOf(NoOpCipher()))
+            val cipher = registry.forSuite(CipherSuite.NONE_V0)
 
-        val payload = cipher.encrypt(codec.encode(body))
-        val restored = codec.decode(cipher.decrypt(payload))
+            val payload = cipher.encrypt(codec.encode(body))
+            val restored = codec.decode(cipher.decrypt(payload))
 
-        assertEquals(body, restored)
-    }
+            assertEquals(body, restored)
+        }
 }

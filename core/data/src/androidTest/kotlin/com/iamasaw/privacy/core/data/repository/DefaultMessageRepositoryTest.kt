@@ -2,10 +2,12 @@ package com.iamasaw.privacy.core.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.iamasaw.privacy.core.common.result.AppResult
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.data.mapper.toEpochMicros
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageCursorDto
+import com.iamasaw.privacy.core.network.dto.MessageInsertDto
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.util.UUID
 
 private const val GAP_SIZE = 101
 
@@ -130,6 +133,7 @@ class DefaultMessageRepositoryTest {
             }
         }
 
+    /** Checks that a lost acknowledgement retries the A1 insert with the same ID and keeps the local text. */
     @Test
     fun lostInsertResponseRetriesTheSameIdWithoutAnotherServerRow() =
         runBlocking {
@@ -152,8 +156,9 @@ class DefaultMessageRepositoryTest {
 
                 assertEquals(SendPendingResult.Complete, f.repository.sendPending(id))
                 assertEquals(listOf(id.value, id.value), f.remote.insertCalls.map { it.id })
+                assertTrue(f.remote.insertCalls.all { it.cipherSuite == CipherSuite.A1_V1.value })
                 assertEquals(1, f.remote.stored.size)
-                assertEquals(1, f.rows().size)
+                assertEquals("once", f.rows().single().text)
                 assertEquals(
                     "SENT",
                     f.database
@@ -161,6 +166,31 @@ class DefaultMessageRepositoryTest {
                         .getById(id.value)
                         ?.status,
                 )
+            }
+        }
+
+    /** Checks that an owned A1 row without local text advances the cursor without creating a message. */
+    @Test
+    fun ownA1RowWithoutLocalCopyStillAdvancesCursor() =
+        runBlocking {
+            withMessageRepository { f ->
+                f.remote.online = true
+                val owned =
+                    f.remote.accept(
+                        MessageInsertDto(
+                            id = UUID.randomUUID().toString(),
+                            conversationId = testChat.value,
+                            senderId = "alice",
+                            payload = byteArrayOf(0),
+                            cipherSuite = CipherSuite.A1_V1.value,
+                        ),
+                    )
+
+                assertTrue(f.repository.syncInbox() is AppResult.Success)
+                assertTrue(f.rows().isEmpty())
+                val cursor = checkNotNull(f.database.syncCursorDao().getByUserId("alice"))
+                assertEquals(owned.id, cursor.messageId)
+                assertEquals(Instant.parse(owned.createdAt).toEpochMicros(), cursor.createdAtMicros)
             }
         }
 }

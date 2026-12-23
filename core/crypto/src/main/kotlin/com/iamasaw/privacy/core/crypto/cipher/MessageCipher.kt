@@ -2,12 +2,24 @@ package com.iamasaw.privacy.core.crypto.cipher
 
 /** Converts between plaintext and message payload bytes according to [suite]. */
 interface MessageCipher {
-    /** The identifier stored with payloads produced by this cipher. */
+    /**
+     * Identifies the format stored with a payload.
+     */
     val suite: CipherSuite
 
-    /** Transforms [plaintext] into a payload using this cipher's suite. */
-    fun encrypt(plaintext: ByteArray): ByteArray
+    /**
+     * Encodes [plaintext], using [context] when the suite requires keys and a message address.
+     */
+    suspend fun encrypt(
+        plaintext: ByteArray,
+        context: EncryptContext? = null,
+    ): ByteArray
 
-    /** Recovers plaintext from [payload] using this cipher's suite. */
-    fun decrypt(payload: ByteArray): ByteArray
+    /**
+     * Recovers plaintext from [payload], using [context] when the suite requires verification.
+     */
+    suspend fun decrypt(
+        payload: ByteArray,
+        context: DecryptContext? = null,
+    ): ByteArray
 }
