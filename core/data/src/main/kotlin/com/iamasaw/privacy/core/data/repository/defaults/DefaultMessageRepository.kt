@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
+import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.mapper.mergeExisting
 import com.iamasaw.privacy.core.data.mapper.nextOutgoingMicros
@@ -32,12 +33,14 @@ import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.conversation.ConversationRemoteDataSource
 import com.iamasaw.privacy.core.network.dto.MessageCursorDto
+import com.iamasaw.privacy.core.network.dto.MessageDto
 import com.iamasaw.privacy.core.network.message.MessageRemoteDataSource
 import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 import javax.inject.Inject
@@ -155,7 +158,10 @@ class DefaultMessageRepository
 
                     val response =
                         try {
-                            remote.insert(payloads.outgoing(row))
+                            val peer = requireConversationPeer(row.conversationId)
+                            val request = payloads.outgoing(row, peer)
+                            currentUser.check(owner)
+                            remote.insert(request)
                         } catch (error: RestException) {
                             if (isPermanentSendStatus(error.statusCode)) {
                                 markFailed(row, owner)
@@ -173,16 +179,12 @@ class DefaultMessageRepository
                     )
                     check(response.senderId == owner.value)
 
-                    val acknowledged = payloads.incoming(response, owner)
+                    val acknowledged = payloads.acknowledge(row, response)
 
                     database.chatTransaction {
                         currentUser.check(owner)
-
                         val existing = messages.getById(row.id) ?: return@chatTransaction
-
-                        messages.upsert(
-                            acknowledged.mergeExisting(existing),
-                        )
+                        messages.upsert(acknowledged.mergeExisting(existing))
                     }
                 }
 
@@ -225,19 +227,12 @@ class DefaultMessageRepository
                         val page = remote.fetchSince(cursor, PAGE_SIZE)
                         if (page.isEmpty()) break
 
-                        val decoded =
-                            page.map {
-                                payloads.incoming(it, owner)
-                            }
-
-                        val missingConversations =
-                            decoded.any {
-                                conversationDao.getById(it.conversationId) == null
-                            }
-
-                        if (missingConversations) {
+                        if (page.any { conversationDao.getById(it.conversationId) == null }) {
                             refreshConversations(owner)
                         }
+
+                        val decoded = page.mapNotNull { decodeFetchedMessage(it, owner) }
+                        val last = page.last()
 
                         database.chatTransaction {
                             currentUser.check(owner)
@@ -257,18 +252,15 @@ class DefaultMessageRepository
                                 }
                             }
 
-                            val last = decoded.last()
-
                             cursors.upsert(
                                 SyncCursorEntity(
                                     userId = owner.value,
-                                    createdAtMicros = checkNotNull(last.serverCreatedAtMicros),
+                                    createdAtMicros = Instant.parse(last.createdAt).toEpochMicros(),
                                     messageId = last.id,
                                 ),
                             )
                         }
 
-                        val last = page.last()
                         cursor =
                             MessageCursorDto(
                                 createdAt = last.createdAt,
@@ -291,6 +283,17 @@ class DefaultMessageRepository
                     conversationDao.upsert(it)
                 }
             }
+        }
+
+        /**
+         * Finds the expected peer in the saved direct conversation.
+         */
+        private suspend fun requireConversationPeer(conversationId: String): UserId {
+            val conversation = checkNotNull(conversationDao.getById(conversationId)) {
+                "Missing conversation"
+            }
+
+            return UserId(conversation.peerUserId)
         }
 
         /** Moves a failed [messageId] in [conversationId] back to pending and requests an outbox run. */
@@ -370,6 +373,17 @@ class DefaultMessageRepository
                 }
             }
         }
+
+        /**
+         * Decodes a peer or legacy row. For an owner A1 row, applies the acknowledgement to its local copy.
+         * Returns null when copy is absent.
+         */
+        private suspend fun decodeFetchedMessage(message: MessageDto, owner: UserId): MessageEntity? =
+            if (message.senderId == owner.value && message.cipherSuite == CipherSuite.A1_V1.value) {
+                messages.getById(message.id)?.let { local -> payloads.acknowledge(local, message) }
+            } else {
+                payloads.incoming(message, owner, requireConversationPeer(message.conversationId))
+            }
 
         /** Holds the page size used by local history and inbox sync. */
         private companion object {
