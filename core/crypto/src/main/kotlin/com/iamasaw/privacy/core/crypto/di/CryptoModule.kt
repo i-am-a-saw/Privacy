@@ -1,6 +1,7 @@
 package com.iamasaw.privacy.core.crypto.di
 
 import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
+import com.iamasaw.privacy.core.crypto.cipher.A1Cipher
 import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
 import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
 import com.iamasaw.privacy.core.crypto.keys.wrapping.AndroidKeystoreKeyWrapper
@@ -20,12 +21,12 @@ object CryptoModule {
     @Singleton
     fun bindMessageBodyCodec(): MessageBodyCodec = MessageBodyCodec()
 
-    /** Provides the shared [CipherRegistry] with [NoOpCipher] as its only registration. */
+    /** Provides the ciphers used for legacy history and Phase A messages. */
     @Provides
     @Singleton
-    fun bindCipherRegistry(): CipherRegistry =
+    fun bindCipherRegistry(a1Cipher: A1Cipher): CipherRegistry =
         CipherRegistry(
-            ciphers = listOf(NoOpCipher()),
+            ciphers = listOf(NoOpCipher(), a1Cipher),
         )
 
     /** Provides the shared [KeyWrapper] backed by Android Keystore. */
