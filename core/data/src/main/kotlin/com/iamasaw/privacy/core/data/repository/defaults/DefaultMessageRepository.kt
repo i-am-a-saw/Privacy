@@ -8,6 +8,7 @@ import androidx.paging.map
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
+import com.iamasaw.privacy.core.crypto.cipher.MessageRejectedException
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.mapper.mergeExisting
 import com.iamasaw.privacy.core.data.mapper.nextOutgoingMicros
@@ -237,20 +238,7 @@ class DefaultMessageRepository
                         database.chatTransaction {
                             currentUser.check(owner)
 
-                            decoded.forEach { incoming ->
-                                val existing = messages.getById(incoming.id)
-                                messages.upsert(incoming.mergeExisting(existing))
-
-                                if (existing == null && incoming.senderId != owner.value) {
-                                    incomingReceipts.insertIfAbsent(
-                                        IncomingReceiptStateEntity(
-                                            ownerId = owner.value,
-                                            messageId = incoming.id,
-                                            requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
-                                        ),
-                                    )
-                                }
-                            }
+                            decoded.forEach { saveFetchedMessage(it, owner) }
 
                             cursors.upsert(
                                 SyncCursorEntity(
@@ -376,8 +364,8 @@ class DefaultMessageRepository
         }
 
         /**
-         * Decodes a peer or legacy row. For an owner A1 row, applies the acknowledgement to its local copy.
-         * Returns null when copy is absent.
+         * Decodes a fetched row or builds a placeholder for a rejected payload.
+         * An owned A1 row acknowledges its local copy and returns null when that copy is absent.
          */
         private suspend fun decodeFetchedMessage(
             message: MessageDto,
@@ -386,8 +374,36 @@ class DefaultMessageRepository
             if (message.senderId == owner.value && message.cipherSuite == CipherSuite.A1_V1.value) {
                 messages.getById(message.id)?.let { local -> payloads.acknowledge(local, message) }
             } else {
-                payloads.incoming(message, owner, requireConversationPeer(message.conversationId))
+                val peer = requireConversationPeer(message.conversationId)
+                try {
+                    payloads.incoming(message, owner, peer)
+                } catch (failure: MessageRejectedException) {
+                    payloads.undecryptable(message, failure.reason)
+                }
             }
+
+        /**
+         * Stores an inbox row and queues delivery when the first readable copy arrives.
+         */
+        private suspend fun saveFetchedMessage(incoming: MessageEntity, owner: UserId) {
+            val existing = messages.getById(incoming.id)
+            val rejected = incoming.undecryptableReason != null
+
+            if (rejected && existing != null) return
+
+            val readableCopy = existing?.takeIf { it.undecryptableReason == null }
+            messages.upsert(incoming.mergeExisting(existing))
+
+            if (!rejected && readableCopy == null && incoming.senderId != owner.value) {
+                incomingReceipts.insertIfAbsent(
+                    IncomingReceiptStateEntity(
+                        owner.value,
+                        incoming.id,
+                        IncomingReceiptStateEntity.DELIVERED_LEVEL,
+                    )
+                )
+            }
+        }
 
         /** Holds the page size used by local history and inbox sync. */
         private companion object {

@@ -9,11 +9,13 @@ import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.crypto.cipher.DecryptContext
 import com.iamasaw.privacy.core.crypto.cipher.EncryptContext
 import com.iamasaw.privacy.core.crypto.cipher.MessageAddress
+import com.iamasaw.privacy.core.crypto.cipher.MessageRejectedException
 import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.repository.PeerKeyResult
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.model.MessageStatus
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageDto
 import com.iamasaw.privacy.core.network.dto.MessageInsertDto
@@ -66,10 +68,18 @@ internal class MessagePayloadMapper
             owner: UserId,
             peer: UserId,
         ): MessageEntity {
-            val cipher = ciphers.forSuite(CipherSuite(message.cipherSuite))
+            val cipher =
+                try {
+                    ciphers.forSuite(CipherSuite(message.cipherSuite))
+                } catch (_: IllegalArgumentException) {
+                    throw MessageRejectedException(UndecryptableReason.UNSUPPORTED_SUITE)
+                }
+
             val context =
                 if (cipher.suite == CipherSuite.A1_V1) {
-                    require(message.senderId == peer.value) { "Unexpected conversation sender" }
+                    if (message.senderId != peer.value) {
+                        throw MessageRejectedException(UndecryptableReason.ADDRESS_MISMATCH)
+                    }
                     val key = requirePeerKey(owner, peer)
 
                     DecryptContext(
@@ -79,8 +89,14 @@ internal class MessagePayloadMapper
                 } else {
                     null
                 }
-            val body = codec.decode(cipher.decrypt(message.payload, context))
-            require(body.type == MessageBodyType.TEXT)
+
+            val body = decodeBody(cipher.decrypt(message.payload, context))
+            val clientTimeMicros =
+                try {
+                    body.clientTime.toEpochMicros()
+                } catch (_: ArithmeticException) {
+                    throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
+                }
 
             return MessageEntity(
                 id = message.id,
@@ -91,6 +107,24 @@ internal class MessagePayloadMapper
                 serverCreatedAtMicros = Instant.parse(message.createdAt).toEpochMicros(),
                 status = MessageStatus.SENT.name,
                 isUnread = message.senderId != owner.value,
+            )
+        }
+
+        /**
+         * Keeps the timeline metadata of [message] and stores [reason] in place of its text.
+         */
+        fun undecryptable(message: MessageDto, reason: UndecryptableReason): MessageEntity {
+            val serverTimeMicros = Instant.parse(message.createdAt).toEpochMicros()
+            return MessageEntity(
+                message.id,
+                message.conversationId,
+                message.senderId,
+                "",
+                serverTimeMicros,
+                serverTimeMicros,
+                MessageStatus.SENT.name,
+                false,
+                reason.name,
             )
         }
 
@@ -138,4 +172,23 @@ internal class MessagePayloadMapper
                 }
             }
         }
-    }
+
+        /**
+         * Reads a text body from [bytes] and classifies invalid UTF-8 or body fields.
+         */
+        private fun decodeBody(bytes: ByteArray): MessageBody {
+            val body =
+                try {
+                    codec.decode(bytes)
+                } catch (_: CharacterCodingException) {
+                    throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
+                } catch (_: IllegalArgumentException) {
+                    throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
+                }
+
+            if (body.type != MessageBodyType.TEXT) {
+                throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
+            }
+            return body
+        }
+}
