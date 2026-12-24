@@ -17,7 +17,7 @@ internal fun MessageEntity.toMessage(): Message =
     Message(
         id = MessageId(id),
         status = MessageStatus.valueOf(status),
-        content = MessageContent.Text(text),
+        content = toContent(),
         senderId = UserId(senderId),
         conversationId = ConversationId(conversationId),
         localCreatedAt = localCreatedAtMicros.toInstantFromMicros(),

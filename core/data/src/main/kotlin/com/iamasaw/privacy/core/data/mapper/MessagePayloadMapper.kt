@@ -9,6 +9,7 @@ import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.crypto.cipher.DecryptContext
 import com.iamasaw.privacy.core.crypto.cipher.EncryptContext
 import com.iamasaw.privacy.core.crypto.cipher.MessageAddress
+import com.iamasaw.privacy.core.crypto.cipher.MessageCipher
 import com.iamasaw.privacy.core.crypto.cipher.MessageRejectedException
 import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.repository.KeyRepository
@@ -68,12 +69,7 @@ internal class MessagePayloadMapper
             owner: UserId,
             peer: UserId,
         ): MessageEntity {
-            val cipher =
-                try {
-                    ciphers.forSuite(CipherSuite(message.cipherSuite))
-                } catch (_: IllegalArgumentException) {
-                    throw MessageRejectedException(UndecryptableReason.UNSUPPORTED_SUITE)
-                }
+            val cipher = incomingCipher(message.cipherSuite)
 
             val context =
                 if (cipher.suite == CipherSuite.A1_V1) {
@@ -103,7 +99,7 @@ internal class MessagePayloadMapper
                 conversationId = message.conversationId,
                 senderId = message.senderId,
                 text = body.text,
-                localCreatedAtMicros = body.clientTime.toEpochMicros(),
+                localCreatedAtMicros = clientTimeMicros,
                 serverCreatedAtMicros = Instant.parse(message.createdAt).toEpochMicros(),
                 status = MessageStatus.SENT.name,
                 isUnread = message.senderId != owner.value,
@@ -113,7 +109,10 @@ internal class MessagePayloadMapper
         /**
          * Keeps the timeline metadata of [message] and stores [reason] in place of its text.
          */
-        fun undecryptable(message: MessageDto, reason: UndecryptableReason): MessageEntity {
+        fun undecryptable(
+            message: MessageDto,
+            reason: UndecryptableReason,
+        ): MessageEntity {
             val serverTimeMicros = Instant.parse(message.createdAt).toEpochMicros()
             return MessageEntity(
                 message.id,
@@ -173,22 +172,21 @@ internal class MessagePayloadMapper
             }
         }
 
-        /**
-         * Reads a text body from [bytes] and classifies invalid UTF-8 or body fields.
-         */
-        private fun decodeBody(bytes: ByteArray): MessageBody {
-            val body =
-                try {
-                    codec.decode(bytes)
-                } catch (_: CharacterCodingException) {
-                    throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
-                } catch (_: IllegalArgumentException) {
-                    throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
-                }
+        /** Finds the cipher for [suite] or rejects a row in an unsupported format. */
+        private fun incomingCipher(suite: String): MessageCipher =
+            try {
+                ciphers.forSuite(CipherSuite(suite))
+            } catch (_: IllegalArgumentException) {
+                throw MessageRejectedException(UndecryptableReason.UNSUPPORTED_SUITE)
+            }
 
-            if (body.type != MessageBodyType.TEXT) {
+        /** Reads a text body from [bytes] and classifies invalid UTF-8 or body fields. */
+        private fun decodeBody(bytes: ByteArray): MessageBody =
+            try {
+                codec.decode(bytes).also { require(it.type == MessageBodyType.TEXT) }
+            } catch (_: CharacterCodingException) {
+                throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
+            } catch (_: IllegalArgumentException) {
                 throw MessageRejectedException(UndecryptableReason.INVALID_BODY)
             }
-            return body
-        }
-}
+    }

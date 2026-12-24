@@ -39,15 +39,19 @@ fun MessageBubble(
 ) {
     val text =
         when (val content = message.content) {
-            is MessageContent.Text -> content.text
-            is MessageContent.Undecryptable ->
+            is MessageContent.Text -> {
+                content.text
+            }
+
+            is MessageContent.Undecryptable -> {
                 stringResource(
                     if (content.reason == UndecryptableReason.UNSUPPORTED_SUITE) {
                         R.string.chat_message_unsupported
                     } else {
                         R.string.chat_message_undecryptable
-                    }
+                    },
                 )
+            }
         }
     val colors = MaterialTheme.colorScheme
     val background = if (isOutgoing) colors.primaryContainer else colors.surfaceContainerHigh

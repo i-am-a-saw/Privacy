@@ -145,14 +145,17 @@ class A1Cipher internal constructor(
     private fun decodeEnvelope(payload: ByteArray): Envelope =
         try {
             EnvelopeCodec.decode(payload)
-        } catch(_: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             throw MessageRejectedException(UndecryptableReason.MALFORMED_ENVELOPE)
         }
 
     /**
      * Verifies [envelope] with the sender's pinned public [signingKey].
      */
-    private fun verifySignature(envelope: Envelope, signingKey: ByteArray) {
+    private fun verifySignature(
+        envelope: Envelope,
+        signingKey: ByteArray,
+    ) {
         val senderKey = Ed25519PublicKey.create(Bytes.copyFrom(signingKey))
         val verifier =
             publicKeyset(senderKey)
@@ -166,4 +169,3 @@ class A1Cipher internal constructor(
         }
     }
 }
-
