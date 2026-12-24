@@ -20,9 +20,11 @@ import androidx.compose.ui.unit.dp
 import com.iamasaw.privacy.core.model.Conversation
 import com.iamasaw.privacy.core.ui.Avatar
 import java.time.Instant
+import com.iamasaw.privacy.core.ui.R as CoreUiR
 
 private const val MAX_UNREAD_COUNT = 99
 
+/** Shows a chat's latest preview or rejection placeholder, timestamp, and unread count. */
 @Composable
 internal fun ConversationRow(
     conversation: Conversation,
@@ -40,8 +42,11 @@ internal fun ConversationRow(
         },
         supportingContent = {
             Text(
-                conversation.lastMessagePreview
-                    ?: stringResource(R.string.chatlist_no_messages),
+                if (conversation.lastMessageUndecryptable) {
+                    stringResource(CoreUiR.string.chat_message_undecryptable)
+                } else {
+                    conversation.lastMessagePreview ?: stringResource(R.string.chatlist_no_messages)
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
