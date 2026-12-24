@@ -8,4 +8,11 @@ sealed interface MessageContent {
     data class Text(
         val text: String,
     ) : MessageContent
+
+    /**
+     * A timeline placeholder for a message the app rejected for [reason].
+     */
+    data class Undecryptable(
+        val reason: UndecryptableReason
+    ) : MessageContent
 }
