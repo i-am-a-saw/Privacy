@@ -59,6 +59,7 @@ class DefaultInboxNotification
             }
         }
 
+        /** Builds a notification for a readable, unread message addressed to [owner]. */
         private suspend fun loadNotification(
             owner: UserId,
             conversationId: ConversationId,
@@ -66,7 +67,10 @@ class DefaultInboxNotification
         ): ConversationNotification? {
             val message =
                 messages.getById(messageId.value)?.takeIf {
-                    it.isUnread && it.conversationId == conversationId.value && it.senderId != owner.value
+                    it.undecryptableReason == null &&
+                        it.isUnread &&
+                        it.conversationId == conversationId.value &&
+                        it.senderId != owner.value
                 } ?: return null
 
             val conversation =
