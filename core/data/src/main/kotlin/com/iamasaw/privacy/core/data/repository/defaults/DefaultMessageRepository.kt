@@ -238,7 +238,24 @@ class DefaultMessageRepository
                         database.chatTransaction {
                             currentUser.check(owner)
 
-                            decoded.forEach { saveFetchedMessage(it, owner) }
+                            decoded.forEach { incoming ->
+                                val existing = messages.getById(incoming.id)
+                                val rejected = incoming.undecryptableReason != null
+                                if (rejected && existing != null) return@forEach
+
+                                messages.upsert(incoming.mergeExisting(existing))
+                                val hadReadableCopy = existing != null && existing.undecryptableReason == null
+
+                                if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
+                                    incomingReceipts.insertIfAbsent(
+                                        IncomingReceiptStateEntity(
+                                            ownerId = owner.value,
+                                            messageId = incoming.id,
+                                            requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
+                                        ),
+                                    )
+                                }
+                            }
 
                             cursors.upsert(
                                 SyncCursorEntity(
@@ -381,29 +398,6 @@ class DefaultMessageRepository
                     payloads.undecryptable(message, failure.reason)
                 }
             }
-
-        /**
-         * Stores an inbox row and queues delivery when the first readable copy arrives.
-         */
-        private suspend fun saveFetchedMessage(incoming: MessageEntity, owner: UserId) {
-            val existing = messages.getById(incoming.id)
-            val rejected = incoming.undecryptableReason != null
-
-            if (rejected && existing != null) return
-
-            val readableCopy = existing?.takeIf { it.undecryptableReason == null }
-            messages.upsert(incoming.mergeExisting(existing))
-
-            if (!rejected && readableCopy == null && incoming.senderId != owner.value) {
-                incomingReceipts.insertIfAbsent(
-                    IncomingReceiptStateEntity(
-                        owner.value,
-                        incoming.id,
-                        IncomingReceiptStateEntity.DELIVERED_LEVEL,
-                    )
-                )
-            }
-        }
 
         /** Holds the page size used by local history and inbox sync. */
         private companion object {
