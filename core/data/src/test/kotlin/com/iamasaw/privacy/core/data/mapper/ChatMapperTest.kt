@@ -6,17 +6,20 @@ import com.iamasaw.privacy.core.crypto.body.MessageBodyCodec
 import com.iamasaw.privacy.core.crypto.body.MessageBodyType
 import com.iamasaw.privacy.core.crypto.cipher.CipherRegistry
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
+import com.iamasaw.privacy.core.crypto.cipher.MessageRejectedException
 import com.iamasaw.privacy.core.crypto.cipher.NoOpCipher
 import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.repository.PeerKeyResult
 import com.iamasaw.privacy.core.data.repository.isPermanentSendStatus
 import com.iamasaw.privacy.core.database.entity.MessageEntity
 import com.iamasaw.privacy.core.model.MessageStatus
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageDto
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -71,6 +74,19 @@ class ChatMapperTest {
             assertEquals(MessageStatus.SENT.name, decoded.status)
             assertTrue(decoded.isUnread)
         }
+
+    /** Classifies a body whose client timestamp cannot be stored in epoch microseconds. */
+    @Test
+    fun overflowingClientTimestampIsRejected() {
+        val body = MessageBody(MessageBodyType.TEXT, "Hello", Instant.MAX)
+        val message = legacyMessage(row()).copy(payload = codec.encode(body))
+
+        val failure =
+            assertThrows(MessageRejectedException::class.java) {
+                runBlocking { payloads.incoming(message, UserId("bob"), UserId("alice")) }
+            }
+        assertEquals(UndecryptableReason.INVALID_BODY, failure.reason)
+    }
 
     @Test
     fun duplicateDoesNotRestoreUnreadOrDowngradeReadStatus() {

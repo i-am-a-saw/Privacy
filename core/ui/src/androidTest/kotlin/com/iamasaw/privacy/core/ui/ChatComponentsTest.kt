@@ -18,6 +18,7 @@ import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageContent
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.MessageStatus
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -108,6 +109,28 @@ class ChatComponentsTest {
         compose
             .onNodeWithContentDescription(context.getString(R.string.chat_status_failed))
             .assertDoesNotExist()
+    }
+
+    /** Shows a localized placeholder and keeps the timestamp when message content is rejected. */
+    @Test
+    fun undecryptableMessageShowsPlaceholderAndTimestamp() {
+        val reason = mutableStateOf(UndecryptableReason.INVALID_SIGNATURE)
+        compose.setContent {
+            MessengerTheme {
+                MessageBubble(
+                    message = message(MessageStatus.SENT).copy(content = MessageContent.Undecryptable(reason.value)),
+                    isOutgoing = false,
+                    timeLabel = "12:00",
+                )
+            }
+        }
+
+        compose.onNodeWithText(context.getString(R.string.chat_message_undecryptable)).assertExists()
+        compose.onNodeWithText("12:00").assertExists()
+        compose.onNodeWithText("Hello").assertDoesNotExist()
+
+        compose.runOnIdle { reason.value = UndecryptableReason.UNSUPPORTED_SUITE }
+        compose.onNodeWithText(context.getString(R.string.chat_message_unsupported)).assertExists()
     }
 
     @Test

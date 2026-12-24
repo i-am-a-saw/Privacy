@@ -3,11 +3,17 @@ package com.iamasaw.privacy.core.data.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
+import com.iamasaw.privacy.core.data.mapper.toConversation
 import com.iamasaw.privacy.core.data.mapper.toEpochMicros
+import com.iamasaw.privacy.core.data.mapper.toMessage
+import com.iamasaw.privacy.core.model.MessageContent
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageCursorDto
+import com.iamasaw.privacy.core.network.dto.MessageDto
 import com.iamasaw.privacy.core.network.dto.MessageInsertDto
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +26,7 @@ import java.time.Instant
 import java.util.UUID
 
 private const val GAP_SIZE = 101
+private const val UNSUPPORTED_FIXTURE_SUITE = "fixture-unsupported"
 
 @RunWith(AndroidJUnit4::class)
 class DefaultMessageRepositoryTest {
@@ -193,4 +200,87 @@ class DefaultMessageRepositoryTest {
                 assertEquals(Instant.parse(owned.createdAt).toEpochMicros(), cursor.createdAtMicros)
             }
         }
+
+    /** Keeps the rejected row in the timeline and commits the following message and cursor. */
+    @Test
+    fun rejectedMessageDoesNotBlockTheRestOfThePage() =
+        runBlocking {
+            withMessageRepository { fixture ->
+                fixture.remote.online = true
+                val rejected = fixture.addRejectedIncoming()
+                val valid = fixture.addIncoming(1)
+
+                assertTrue(fixture.repository.syncInbox() is AppResult.Success)
+
+                val database = fixture.database
+                val messages = database.messageDao()
+                val placeholder = checkNotNull(messages.getById(rejected.id))
+                val receiptQueue = database.incomingReceiptStateDao().pending("alice", limit = 10)
+
+                assertEquals(
+                    MessageContent.Undecryptable(UndecryptableReason.UNSUPPORTED_SUITE),
+                    placeholder.toMessage().content,
+                )
+                assertEquals("", placeholder.text)
+                assertFalse(placeholder.isUnread)
+                assertEquals("incoming-1", messages.getById(valid.id)?.text)
+                assertEquals(listOf(valid.id, rejected.id), fixture.rows().map { it.id })
+                assertEquals(valid.id, database.syncCursorDao().getByUserId("alice")?.messageId)
+                assertEquals(listOf(valid.id), receiptQueue.map { it.messageId })
+            }
+        }
+
+    /** Retains a readable local message when the same server ID is replayed with a rejected format. */
+    @Test
+    fun rejectedReplayPreservesExistingText() =
+        runBlocking {
+            withMessageRepository { fixture ->
+                fixture.remote.online = true
+                val valid = fixture.addIncoming(1)
+                assertTrue(fixture.repository.syncInbox() is AppResult.Success)
+                val original = fixture.rows().single()
+
+                fixture.remote.stored[valid.id] = valid.copy(cipherSuite = UNSUPPORTED_FIXTURE_SUITE)
+                fixture.remote.replayNextPage = true
+                assertTrue(fixture.repository.syncInbox() is AppResult.Success)
+
+                assertEquals(original, fixture.rows().single())
+            }
+        }
+
+    /** Marks a rejected latest row for a safe chat-list preview while preserving its timestamp. */
+    @Test
+    fun latestRejectedMessageKeepsConversationTimestamp() =
+        runBlocking {
+            withMessageRepository { fixture ->
+                fixture.remote.online = true
+                fixture.addIncoming(1)
+                val rejected = fixture.addRejectedIncoming()
+                assertTrue(fixture.repository.syncInbox() is AppResult.Success)
+
+                val summary =
+                    fixture.database
+                        .conversationDao()
+                        .observeAll()
+                        .first()
+                        .single()
+                        .toConversation()
+                assertTrue(summary.lastMessageUndecryptable)
+                assertNull(summary.lastMessagePreview)
+                assertEquals(Instant.parse(rejected.createdAt), summary.lastMessageAt)
+                assertEquals(1, summary.unreadCount)
+            }
+        }
+
+    /** Adds an incoming fixture whose suite cannot be decoded by the app. */
+    private fun MessageRepositoryFixture.addRejectedIncoming(): MessageDto =
+        remote.accept(
+            MessageInsertDto(
+                id = UUID.randomUUID().toString(),
+                conversationId = testChat.value,
+                senderId = "bob",
+                payload = byteArrayOf(0),
+                cipherSuite = UNSUPPORTED_FIXTURE_SUITE,
+            ),
+        )
 }
