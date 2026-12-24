@@ -17,6 +17,7 @@ import com.iamasaw.privacy.core.database.entity.SyncCursorEntity
 
 internal const val RECEIPT_SCHEMA_VERSION = 3
 internal const val PEER_KEY_SCHEMA_VERSION = 4
+internal const val MESSAGE_FAILURE_SCHEMA_VERSION = 5
 
 /** Stores contacts, chats, messages, inbox cursors, receipt state, and peer key pins on this device. */
 @Database(
@@ -28,7 +29,7 @@ internal const val PEER_KEY_SCHEMA_VERSION = 4
         IncomingReceiptStateEntity::class,
         PeerKeyEntity::class,
     ],
-    version = PEER_KEY_SCHEMA_VERSION,
+    version = MESSAGE_FAILURE_SCHEMA_VERSION,
     exportSchema = true,
 )
 abstract class MessengerDatabase : RoomDatabase() {

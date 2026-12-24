@@ -22,9 +22,11 @@ import androidx.compose.ui.unit.dp
 import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageContent
 import com.iamasaw.privacy.core.model.MessageStatus
+import com.iamasaw.privacy.core.model.UndecryptableReason
 
 /**
- * Displays [message] with [timeLabel] and adds a status icon for outgoing messages.
+ * Displays [message] with [timeLabel] and a status icon for outgoing messages,
+ * or a localized placeholder with the original timeline timestamp.
  * Tapping a failed outgoing bubble calls [onRetry] when provided.
  */
 @Composable
@@ -37,7 +39,19 @@ fun MessageBubble(
 ) {
     val text =
         when (val content = message.content) {
-            is MessageContent.Text -> content.text
+            is MessageContent.Text -> {
+                content.text
+            }
+
+            is MessageContent.Undecryptable -> {
+                stringResource(
+                    if (content.reason == UndecryptableReason.UNSUPPORTED_SUITE) {
+                        R.string.chat_message_unsupported
+                    } else {
+                        R.string.chat_message_undecryptable
+                    },
+                )
+            }
         }
     val colors = MaterialTheme.colorScheme
     val background = if (isOutgoing) colors.primaryContainer else colors.surfaceContainerHigh

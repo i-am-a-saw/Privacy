@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.javax.inject)
     implementation(project(":core:common"))
     implementation(project(":core:datastore"))
+    implementation(project(":core:model"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.tink.android)
 

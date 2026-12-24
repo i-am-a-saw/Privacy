@@ -18,13 +18,14 @@ interface ConversationDao {
     @Query("SELECT * FROM conversations WHERE id = :id")
     suspend fun getById(id: String): ConversationEntity?
 
-    /** Emits conversations with their latest message preview and local unread count.
+    /** Emits conversations with their latest message preview, rejection state, and local unread count.
      * Orders them by latest message time, falling back to conversation creation time
      * for empty chats. */
     @Query(
         """
         SELECT c.*,
-            latest.text AS last_message_preview,
+            CASE WHEN latest.undecryptable_reason IS NULL THEN latest.text END AS last_message_preview,
+            latest.undecryptable_reason IS NOT NULL AS last_message_undecryptable,
             COALESCE(latest.server_created_at_micros, latest.local_created_at_micros)
                 AS last_message_at_micros,
             (SELECT COUNT(*) FROM messages AS unread

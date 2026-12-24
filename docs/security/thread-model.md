@@ -3,9 +3,10 @@
 ## Scope and current state
 
 This document covers direct text messages in Milestone 4 Phase A. Phase A is
-educational and unaudited. The current app sends `none-v0` payloads, which
-Supabase can read. FCM receives routing tokens and message and conversation IDs.
-Room stores message text for local chat history.
+educational and unaudited. New direct messages use a1-v1. The app reads existing 
+none-v0 server rows during Phase A so older conversations remain visible. 
+Before Phase B is enabled for real users, remote none-v0 reads will be retired. 
+Copies already saved in Room remain part of local history.
 
 ## Assets and attackers
 

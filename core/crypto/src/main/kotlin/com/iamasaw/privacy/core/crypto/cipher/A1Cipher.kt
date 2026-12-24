@@ -19,8 +19,10 @@ import com.iamasaw.privacy.core.crypto.keys.identity.IdentityKeyStore
 import com.iamasaw.privacy.core.crypto.keys.identity.IdentityKeysets
 import com.iamasaw.privacy.core.crypto.keys.identity.agreementParameters
 import com.iamasaw.privacy.core.crypto.keys.identity.identityTinkConfiguration
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.security.GeneralSecurityException
 import java.util.UUID
 import javax.inject.Inject
 
@@ -81,7 +83,7 @@ class A1Cipher internal constructor(
         }
 
     /**
-     * Checks the address and signature in [payload], then decrypts it as the expected recipient.
+     * Validates [payload] against [context] and returns plaintext after signature verification.
      */
     @AccessesPartialKey
     override suspend fun decrypt(
@@ -90,21 +92,14 @@ class A1Cipher internal constructor(
     ): ByteArray =
         withContext(ioDispatcher) {
             val input = requireNotNull(context) { "Missing decryption context" }
-            val envelope = EnvelopeCodec.decode(payload)
+            val envelope = decodeEnvelope(payload)
             val header = envelope.header
 
-            require(header == input.address.toHeader(header.createdAtMicros)) {
-                "Envelope address does not match the message"
+            if (header != input.address.toHeader(header.createdAtMicros)) {
+                throw MessageRejectedException(UndecryptableReason.ADDRESS_MISMATCH)
             }
 
-            val senderKey = Ed25519PublicKey.create(Bytes.copyFrom(input.senderSigningKey))
-            val verifier =
-                publicKeyset(senderKey)
-                    .getPrimitive(identityTinkConfiguration, PublicKeyVerify::class.java)
-            verifier.verify(
-                envelope.signature,
-                EnvelopeCodec.encodeSigningInput(header, envelope.ciphertext),
-            )
+            verifySignature(envelope, input.senderSigningKey)
 
             val recipient =
                 checkNotNull(loadIdentity(input.address.recipientId)) {
@@ -113,7 +108,13 @@ class A1Cipher internal constructor(
             val decryptor =
                 recipient.agreement
                     .getPrimitive(identityTinkConfiguration, HybridDecrypt::class.java)
-            decryptor.decrypt(envelope.ciphertext, EnvelopeCodec.encodeHeader(header))
+            val headerBytes = EnvelopeCodec.encodeHeader(header)
+
+            try {
+                decryptor.decrypt(envelope.ciphertext, headerBytes)
+            } catch (_: GeneralSecurityException) {
+                throw MessageRejectedException(UndecryptableReason.DECRYPTION_FAILED)
+            }
         }
 
     /**
@@ -137,4 +138,34 @@ class A1Cipher internal constructor(
             messageId = UUID.fromString(messageId),
             createdAtMicros = createdAtMicros,
         )
+
+    /**
+     * Parses [payload] and maps malformed wire data to a message rejection.
+     */
+    private fun decodeEnvelope(payload: ByteArray): Envelope =
+        try {
+            EnvelopeCodec.decode(payload)
+        } catch (_: IllegalArgumentException) {
+            throw MessageRejectedException(UndecryptableReason.MALFORMED_ENVELOPE)
+        }
+
+    /**
+     * Verifies [envelope] with the sender's pinned public [signingKey].
+     */
+    private fun verifySignature(
+        envelope: Envelope,
+        signingKey: ByteArray,
+    ) {
+        val senderKey = Ed25519PublicKey.create(Bytes.copyFrom(signingKey))
+        val verifier =
+            publicKeyset(senderKey)
+                .getPrimitive(identityTinkConfiguration, PublicKeyVerify::class.java)
+        val signedBytes = EnvelopeCodec.encodeSigningInput(envelope.header, envelope.ciphertext)
+
+        try {
+            verifier.verify(envelope.signature, signedBytes)
+        } catch (_: GeneralSecurityException) {
+            throw MessageRejectedException(UndecryptableReason.INVALID_SIGNATURE)
+        }
+    }
 }

@@ -5,15 +5,17 @@ import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.hybrid.HpkePublicKey
 import com.google.crypto.tink.signature.Ed25519Parameters
 import com.google.crypto.tink.signature.Ed25519PublicKey
+import com.iamasaw.privacy.core.crypto.envelope.EnvelopeCodec
 import com.iamasaw.privacy.core.crypto.keys.identity.IdentityKeysets
 import com.iamasaw.privacy.core.crypto.keys.identity.agreementParameters
 import com.iamasaw.privacy.core.crypto.keys.identity.identityTinkConfiguration
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.security.GeneralSecurityException
 import java.util.UUID
 
 /** Exercises the Phase A message cipher with real Tink keys held in memory. */
@@ -45,9 +47,11 @@ class A1CipherTest {
         val wrongAddress = address.copy(messageId = UUID.randomUUID().toString())
         val payload = runBlocking { encryptForBob() }
 
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { receiver.decrypt(payload, decryptContext.copy(address = wrongAddress)) }
-        }
+        val failure =
+            assertThrows(MessageRejectedException::class.java) {
+                runBlocking { receiver.decrypt(payload, decryptContext.copy(address = wrongAddress)) }
+            }
+        assertEquals(UndecryptableReason.ADDRESS_MISMATCH, failure.reason)
     }
 
     /** Rejects an envelope signed with a key other than the expected sender's key. */
@@ -56,9 +60,11 @@ class A1CipherTest {
         val payload = runBlocking { encryptForBob() }
         val wrongKey = decryptContext.copy(senderSigningKey = signingKey(bob))
 
-        assertThrows(GeneralSecurityException::class.java) {
-            runBlocking { receiver.decrypt(payload, wrongKey) }
-        }
+        val failure =
+            assertThrows(MessageRejectedException::class.java) {
+                runBlocking { receiver.decrypt(payload, wrongKey) }
+            }
+        assertEquals(UndecryptableReason.INVALID_SIGNATURE, failure.reason)
     }
 
     /** Rejects a validly signed envelope when the recipient has a different receiving key. */
@@ -67,9 +73,36 @@ class A1CipherTest {
         val payload = runBlocking { encryptForBob() }
         val wrongReceiver = receiverWith(newIdentity())
 
-        assertThrows(GeneralSecurityException::class.java) {
-            runBlocking { wrongReceiver.decrypt(payload, decryptContext) }
-        }
+        val failure =
+            assertThrows(MessageRejectedException::class.java) {
+                runBlocking { wrongReceiver.decrypt(payload, decryptContext) }
+            }
+        assertEquals(UndecryptableReason.DECRYPTION_FAILED, failure.reason)
+    }
+
+    /** Reports a malformed envelope when the length-prefixed fields are incomplete. */
+    @Test
+    fun truncatedEnvelopeIsRejected() {
+        val failure =
+            assertThrows(MessageRejectedException::class.java) {
+                runBlocking { receiver.decrypt(byteArrayOf(0), decryptContext) }
+            }
+        assertEquals(UndecryptableReason.MALFORMED_ENVELOPE, failure.reason)
+    }
+
+    /** Rejects a changed ciphertext under the original envelope signature. */
+    @Test
+    fun changedCiphertextFailsSignatureVerification() {
+        val original = EnvelopeCodec.decode(runBlocking { encryptForBob() })
+        val changed = original.ciphertext.copyOf()
+        changed[0] = (changed[0].toInt() xor 1).toByte()
+        val payload = EnvelopeCodec.encode(original.copy(ciphertext = changed))
+
+        val failure =
+            assertThrows(MessageRejectedException::class.java) {
+                runBlocking { receiver.decrypt(payload, decryptContext) }
+            }
+        assertEquals(UndecryptableReason.INVALID_SIGNATURE, failure.reason)
     }
 
     /** Encrypts the fixture message with Bob's public receiving key. */

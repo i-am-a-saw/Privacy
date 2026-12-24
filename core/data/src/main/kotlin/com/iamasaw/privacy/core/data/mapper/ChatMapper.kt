@@ -7,6 +7,7 @@ import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageContent
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.MessageStatus
+import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.ConversationDto
 import java.time.Instant
@@ -16,7 +17,7 @@ internal fun MessageEntity.toMessage(): Message =
     Message(
         id = MessageId(id),
         status = MessageStatus.valueOf(status),
-        content = MessageContent.Text(text),
+        content = toContent(),
         senderId = UserId(senderId),
         conversationId = ConversationId(conversationId),
         localCreatedAt = localCreatedAtMicros.toInstantFromMicros(),
@@ -63,3 +64,12 @@ internal fun MessageEntity.mergeExisting(existing: MessageEntity?): MessageEntit
                 },
         )
     }
+
+/**
+ * Restores text or a placeholder from this row's stored rejection code.
+ */
+private fun MessageEntity.toContent(): MessageContent {
+    val code = undecryptableReason ?: return MessageContent.Text(text)
+    val reason = UndecryptableReason.entries.firstOrNull { it.name == code }
+    return MessageContent.Undecryptable(reason ?: UndecryptableReason.UNKNOWN)
+}
