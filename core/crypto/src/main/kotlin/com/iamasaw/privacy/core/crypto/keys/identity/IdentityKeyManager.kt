@@ -67,6 +67,16 @@ class IdentityKeyManager
                 }
             }
 
+        /**
+         * Returns the public keys already saved for [userId], or null before identity creation.
+         */
+        suspend fun getSavedPublicKeys(userId: String): IdentityPublicKeys? =
+            withContext(ioDispatcher) {
+                mutex.withLock {
+                    store.load(userId)?.let { publicKeys(it) }
+                }
+            }
+
         /** Generates one HPKE receiving keyset and one Ed25519 signing keyset. */
         private fun generate(): IdentityKeysets =
             IdentityKeysets(
