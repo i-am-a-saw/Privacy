@@ -9,7 +9,9 @@ import androidx.room3.PrimaryKey
 /** A Room row for a cached or pending message. Both creation timestamps
  * use epoch microseconds. [serverCreatedAtMicros] is null until a server
  * timestamp is available. [isUnread] tracks the local unread state
- * independently of the outgoing receipt status. */
+ * independently of the outgoing receipt status.
+ * [undecryptableReason] stores the rejection code for a placeholder.
+ *  Placeholder rows store an empty [text] value.*/
 @Entity(
     tableName = "messages",
     foreignKeys = [
@@ -31,4 +33,5 @@ data class MessageEntity(
     @ColumnInfo(name = "server_created_at_micros") val serverCreatedAtMicros: Long? = null,
     val status: String = "PENDING",
     @ColumnInfo(name = "is_unread") val isUnread: Boolean = false,
+    @ColumnInfo(name = "undecryptable_reason") val undecryptableReason: String? = null,
 )
