@@ -45,15 +45,25 @@ sealed interface SafetyNumberLookup {
  * Calculates safety numbers and records matches for direct conversations on this device.
  */
 class SafetyNumberRepository
-    @Inject
     internal constructor(
         private val database: MessengerDatabase,
         private val currentUser: CurrentChatUser,
-        private val identity: IdentityKeyManager,
+        private val loadLocalKeys: suspend (String) -> IdentityPublicKeys?,
         private val keys: KeyRepository,
         private val profiles: ProfileRepository,
         private val clock: Clock,
     ) {
+        /** Reads the signed-in account's public keys from its saved device identity. */
+        @Inject
+        internal constructor(
+            database: MessengerDatabase,
+            currentUser: CurrentChatUser,
+            identity: IdentityKeyManager,
+            keys: KeyRepository,
+            profiles: ProfileRepository,
+            clock: Clock,
+        ) : this(database, currentUser, identity::getSavedPublicKeys, keys, profiles, clock)
+
         private val pins = database.peerKeyDao()
 
         /**
@@ -79,7 +89,7 @@ class SafetyNumberRepository
                         check(profile.id == owner)
                         check(pin.algorithm == IDENTITY_KEY_ALGORITHM)
 
-                        val localKeys = checkNotNull(identity.getSavedPublicKeys(owner.value))
+                        val localKeys = checkNotNull(loadLocalKeys(owner.value))
                         currentUser.check(owner)
 
                         SafetyNumberLookup.Ready(
@@ -120,7 +130,7 @@ class SafetyNumberRepository
                     return@runCatchingApp false
                 }
 
-                val localKeys = checkNotNull(identity.getSavedPublicKeys(owner.value))
+                val localKeys = checkNotNull(loadLocalKeys(owner.value))
 
                 database.chatTransaction {
                     currentUser.check(owner)
