@@ -23,6 +23,7 @@ import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageDto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import java.time.Instant
 import java.util.Optional
 import java.util.UUID
@@ -91,6 +92,16 @@ internal fun testMessagePayloadMapper(): MessagePayloadMapper {
         }
     val keys =
         object : KeyRepository {
+            override fun observePeerKeyChanged(
+                ownerId: UserId,
+                peerId: UserId,
+            ) = flowOf(false)
+
+            override suspend fun acknowledgePeerKeyChange(
+                ownerId: UserId,
+                peerId: UserId,
+            ): AppResult<Boolean> = AppResult.Success(false)
+
             /** Reports that the fixture identity is published. */
             override suspend fun ensurePublished(userId: UserId): AppResult<Unit> = AppResult.Success(Unit)
 

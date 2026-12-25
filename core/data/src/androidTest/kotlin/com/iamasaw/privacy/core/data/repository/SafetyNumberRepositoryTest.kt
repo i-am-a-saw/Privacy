@@ -17,6 +17,7 @@ import com.iamasaw.privacy.core.model.User
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.IdentityKeyDto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -157,6 +158,16 @@ class SafetyNumberRepositoryTest {
     /** Connects repository lookups to the real pinning logic and the fixture's public key response. */
     private fun keyRepository(peerPins: PeerKeyPins): KeyRepository =
         object : KeyRepository {
+            override fun observePeerKeyChanged(
+                ownerId: UserId,
+                peerId: UserId,
+            ) = flowOf(false)
+
+            override suspend fun acknowledgePeerKeyChange(
+                ownerId: UserId,
+                peerId: UserId,
+            ): AppResult<Boolean> = AppResult.Success(false)
+
             /** Rejects unexpected identity publication from the verification screen. */
             override suspend fun ensurePublished(userId: UserId): AppResult<Unit> =
                 error("Safety-number verification must not publish a key")

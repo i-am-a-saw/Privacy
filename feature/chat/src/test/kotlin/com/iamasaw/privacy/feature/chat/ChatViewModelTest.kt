@@ -74,6 +74,63 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun changedPeerKeysBlockSendAndRetryWhilePreservingTheDraft() =
+        runTest {
+            val f = Fixture(handle = SavedStateHandle(mapOf("draft" to "Hello")))
+            runCurrent()
+
+            f.keys.changed.value = true
+            runCurrent()
+            assertFalse(f.vm.uiState.value.canSendWithPeerKeys)
+
+            f.vm.onAction(ChatAction.Send)
+            f.vm.onAction(ChatAction.RetryMessage(MessageId("failed")))
+            runCurrent()
+
+            assertTrue(f.messages.enqueued.isEmpty())
+            assertTrue(f.messages.retried.isEmpty())
+            assertEquals("Hello", f.vm.uiState.value.draft)
+            assertEquals("Hello", f.handle.get<String>("draft"))
+        }
+
+    @Test
+    fun acceptingPeerKeysRestoresSendingAfterThePinUpdates() =
+        runTest {
+            val f = Fixture(handle = SavedStateHandle(mapOf("draft" to "Hello")))
+            f.keys.changed.value = true
+            runCurrent()
+
+            f.vm.onAction(ChatAction.AcceptPeerKeyChange)
+            runCurrent()
+            assertEquals(listOf(UserId("alice") to UserId("user-bob")), f.keys.acknowledgements)
+            assertFalse(f.vm.uiState.value.canSendWithPeerKeys)
+
+            f.keys.changed.value = false
+            runCurrent()
+            assertTrue(f.vm.uiState.value.canSendWithPeerKeys)
+            f.vm.onAction(ChatAction.Send)
+            runCurrent()
+            assertEquals(listOf(ConversationId("chat") to "Hello"), f.messages.enqueued)
+        }
+
+    @Test
+    fun failureToAcceptPeerKeysKeepsSendingBlocked() =
+        runTest {
+            val f = Fixture()
+            f.keys.changed.value = true
+            f.keys.acknowledgeResult = AppResult.Success(false)
+            runCurrent()
+
+            f.vm.onAction(ChatAction.AcceptPeerKeyChange)
+            runCurrent()
+
+            val state = f.vm.uiState.value
+            assertTrue(state.acceptPeerKeysFailed)
+            assertFalse(state.acceptingPeerKeys)
+            assertFalse(state.canSendWithPeerKeys)
+        }
+
+    @Test
     fun blankDraftDoesNotEnqueue() =
         runTest {
             val f = Fixture()
@@ -234,6 +291,22 @@ private object FakeChatPresenceRepository : ChatPresenceRepository {
 /** Records peer lookups for the chat ViewModel tests. */
 private class FakeChatKeyRepository : KeyRepository {
     val lookups = mutableListOf<Pair<UserId, UserId>>()
+    val changed = MutableStateFlow(false)
+    val acknowledgements = mutableListOf<Pair<UserId, UserId>>()
+    var acknowledgeResult: AppResult<Boolean> = AppResult.Success(true)
+
+    override fun observePeerKeyChanged(
+        ownerId: UserId,
+        peerId: UserId,
+    ): Flow<Boolean> = changed
+
+    override suspend fun acknowledgePeerKeyChange(
+        ownerId: UserId,
+        peerId: UserId,
+    ): AppResult<Boolean> {
+        acknowledgements.add(ownerId to peerId)
+        return acknowledgeResult
+    }
 
     /** Returns successful publication for the test account. */
     override suspend fun ensurePublished(userId: UserId): AppResult<Unit> = AppResult.Success(Unit)

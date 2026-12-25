@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -107,6 +108,54 @@ class PeerKeyPinsTest {
             response = firstPair
             assertTrue(subject.refresh(owner, peer) is PeerKeyResult.Available)
             assertEquals(PeerKeyStatus.UNVERIFIED, database.peerKeyDao().find(owner.value, peer.value)?.status)
+        }
+
+    @Test
+    fun acceptingReplacementClearsVerification() =
+        runBlocking {
+            var response = firstPair
+            val subject = pins { response }
+            val dao = database.peerKeyDao()
+            val verifiedAt = 123L
+            assertTrue(subject.refresh(owner, peer) is PeerKeyResult.Available)
+            dao.markVerified(owner.value, peer.value, verifiedAt)
+
+            response =
+                firstPair.copy(
+                    agreementKey = ByteArray(32) { 3 },
+                    signingKey = ByteArray(32) { 4 },
+                )
+            assertEquals(PeerKeyResult.Changed, subject.refresh(owner, peer))
+            val blocked = checkNotNull(dao.find(owner.value, peer.value))
+            assertArrayEquals(firstPair.agreementKey, blocked.agreementKey)
+            assertArrayEquals(firstPair.signingKey, blocked.signingKey)
+            assertEquals(verifiedAt, blocked.verifiedAtMicros)
+
+            assertTrue(subject.acknowledgeChange(owner, peer))
+            val accepted = checkNotNull(dao.find(owner.value, peer.value))
+            assertEquals(PeerKeyStatus.UNVERIFIED, accepted.status)
+            assertNull(accepted.verifiedAtMicros)
+            assertEquals(response.algorithm, accepted.algorithm)
+            assertArrayEquals(response.agreementKey, accepted.agreementKey)
+            assertArrayEquals(response.signingKey, accepted.signingKey)
+            assertTrue(subject.refresh(owner, peer) is PeerKeyResult.Available)
+        }
+
+    @Test
+    fun missingReplacementKeepsTheOriginalPinBlocked() =
+        runBlocking {
+            var response: IdentityKeyDto? = firstPair
+            val subject = pins { response }
+            assertTrue(subject.refresh(owner, peer) is PeerKeyResult.Available)
+            response = firstPair.copy(signingKey = ByteArray(32) { 3 })
+            assertEquals(PeerKeyResult.Changed, subject.refresh(owner, peer))
+
+            response = null
+            assertFalse(subject.acknowledgeChange(owner, peer))
+            val blocked = checkNotNull(database.peerKeyDao().find(owner.value, peer.value))
+            assertEquals(PeerKeyStatus.CHANGED, blocked.status)
+            assertArrayEquals(firstPair.agreementKey, blocked.agreementKey)
+            assertArrayEquals(firstPair.signingKey, blocked.signingKey)
         }
 
     /** Creates the pinning service using the signed-in Alice fixture and a fixed clock. */
