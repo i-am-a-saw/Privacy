@@ -78,11 +78,24 @@ fun ChatScreen(
             }
 
             else -> {
+                if (state.peerKeyChanged == true) {
+                    ChatPeerKeyChangeBanner(
+                        busy = state.acceptingPeerKeys,
+                        failed = state.acceptPeerKeysFailed,
+                        onAccept = { onAction(ChatAction.AcceptPeerKeyChange) },
+                    )
+                }
+
                 ChatMessageList(
                     messages = messages,
                     ownerId = state.ownerId,
                     retrying = state.retrying,
-                    onRetryMessage = { onAction(ChatAction.RetryMessage(it)) },
+                    onRetryMessage =
+                        if (state.canSendWithPeerKeys) {
+                            { onAction(ChatAction.RetryMessage(it)) }
+                        } else {
+                            null
+                        },
                     modifier = Modifier.weight(1f),
                     onVisibleIncoming = onVisibleIncoming,
                 )

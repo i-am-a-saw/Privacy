@@ -16,8 +16,14 @@ interface KeyRepository {
     ): AppResult<PeerKeyResult>
 
     /** Emits whether sending to [peerId] is blocked by a key change for [ownerId]. */
-    fun observePeerKeyChanged(ownerId: UserId, peerId: UserId): Flow<Boolean>
+    fun observePeerKeyChanged(
+        ownerId: UserId,
+        peerId: UserId,
+    ): Flow<Boolean>
 
     /** Accepts a blocked replacement for [peerId] and leaves it unverified. */
-    suspend fun acknowledgePeerKeyChange(ownerId: UserId, peerId: UserId): AppResult<Boolean>
+    suspend fun acknowledgePeerKeyChange(
+        ownerId: UserId,
+        peerId: UserId,
+    ): AppResult<Boolean>
 }

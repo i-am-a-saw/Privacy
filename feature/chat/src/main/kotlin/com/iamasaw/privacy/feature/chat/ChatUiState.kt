@@ -19,7 +19,6 @@ data class ChatUiState(
     /** Allows outgoing actions once Room confirms the peer's pin is usable. */
     val canSendWithPeerKeys: Boolean
         get() = peerKeyChanged == false && !acceptingPeerKeys
-
 }
 
 enum class ChatError {

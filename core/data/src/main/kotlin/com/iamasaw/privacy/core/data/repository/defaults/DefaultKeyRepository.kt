@@ -57,13 +57,18 @@ class DefaultKeyRepository
         /**
          * Observes the local pin status for this account and peer.
          */
-        override  fun observePeerKeyChanged(ownerId: UserId, peerId: UserId): Flow<Boolean> =
-            database.peerKeyDao().observeChanged(ownerId.value, peerId.value)
+        override fun observePeerKeyChanged(
+            ownerId: UserId,
+            peerId: UserId,
+        ): Flow<Boolean> = database.peerKeyDao().observeChanged(ownerId.value, peerId.value)
 
         /**
          * Applies an explicit acknowledgement through the pinning repository.
          */
-        override suspend fun acknowledgePeerKeyChange(ownerId: UserId, peerId: UserId): AppResult<Boolean> =
+        override suspend fun acknowledgePeerKeyChange(
+            ownerId: UserId,
+            peerId: UserId,
+        ): AppResult<Boolean> =
             runCatchingApp {
                 peerPins.acknowledgeChange(ownerId, peerId)
             }

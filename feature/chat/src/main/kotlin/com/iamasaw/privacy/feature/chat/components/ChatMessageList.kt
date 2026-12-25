@@ -36,7 +36,7 @@ internal fun ChatMessageList(
     messages: LazyPagingItems<Message>,
     ownerId: UserId,
     retrying: Set<MessageId>,
-    onRetryMessage: (MessageId) -> Unit,
+    onRetryMessage: ((MessageId) -> Unit)?,
     onVisibleIncoming: suspend (UserId, Set<MessageId>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -92,7 +92,7 @@ internal fun ChatMessageList(
                 older = older,
                 ownerId = ownerId,
                 retrying = message.id in retrying,
-                onRetry = { onRetryMessage(message.id) },
+                onRetry = onRetryMessage?.let { retry -> { retry(message.id) } },
             )
         }
 

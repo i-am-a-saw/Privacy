@@ -111,7 +111,9 @@ class ChatViewModel
                     mutableUiState.update { it.copy(error = null) }
                 }
 
-                ChatAction.AcceptPeerKeyChange -> acceptPeerKeyChange()
+                ChatAction.AcceptPeerKeyChange -> {
+                    acceptPeerKeyChange()
+                }
             }
         }
 
@@ -155,11 +157,11 @@ class ChatViewModel
 
                         if (owner != null && peer != null && owner != peer) {
                             coroutineScope {
-                                keyRepository.observePeerKeyChanged(owner, peer)
+                                keyRepository
+                                    .observePeerKeyChanged(owner, peer)
                                     .onEach { changed ->
                                         mutableUiState.update { it.copy(peerKeyChanged = changed) }
-                                    }
-                                    .launchIn(this)
+                                    }.launchIn(this)
 
                                 keyRepository.refreshPeerKey(owner, peer)
                             }

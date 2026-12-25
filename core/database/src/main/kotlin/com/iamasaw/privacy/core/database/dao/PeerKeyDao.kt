@@ -65,7 +65,10 @@ interface PeerKeyDao {
             )
         """,
     )
-    fun observeChanged(ownerId: String, userId: String): Flow<Boolean>
+    fun observeChanged(
+        ownerId: String,
+        userId: String,
+    ): Flow<Boolean>
 
     /**
      * Replaces the stored fields of an existing [pin].

@@ -69,12 +69,16 @@ internal class PeerKeyPins(
      * Accepts the published pair for [peerId] after [ownerId] confirms a blocked key change.
      * The replacement starts unverified.
      */
-    suspend fun acknowledgeChange(ownerId: UserId, peerId: UserId): Boolean {
+    suspend fun acknowledgeChange(
+        ownerId: UserId,
+        peerId: UserId,
+    ): Boolean {
         require(ownerId != peerId)
         currentUser.check(ownerId)
 
         val blocked =
-            pins.find(ownerId.value, peerId.value)
+            pins
+                .find(ownerId.value, peerId.value)
                 ?.takeIf { it.status == PeerKeyStatus.CHANGED }
         val published = blocked?.let { fetch(peerId.value) }
         if (blocked == null || published == null) return false
@@ -110,7 +114,7 @@ internal class PeerKeyPins(
                     firstSeenAtMicros = clock.now().toEpochMicros(),
                     verifiedAtMicros = null,
                     status = PeerKeyStatus.UNVERIFIED,
-                )
+                ),
             ) == 1
         }
     }
