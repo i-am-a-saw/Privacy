@@ -1,6 +1,5 @@
 package com.iamasaw.privacy.feature.chat
 
-import android.R.attr.onClick
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,6 +29,7 @@ fun ChatScreen(
     messages: LazyPagingItems<Message>,
     onAction: (ChatAction) -> Unit,
     onBack: () -> Unit,
+    onOpenSafetyNumber: () -> Unit,
     onRetryLoading: () -> Unit,
     onVisibleIncoming: suspend (UserId, Set<MessageId>) -> Unit,
     peerActivity: PeerChatActivity = PeerChatActivity(),
@@ -43,6 +44,10 @@ fun ChatScreen(
             displayName = state.conversation?.peer?.displayName,
             peerActivity = peerActivity,
             onBack = onBack,
+            onOpenSafetyNumber =
+                onOpenSafetyNumber.takeIf {
+                    !state.loading && state.conversation != null && state.ownerId != null
+                }
         )
 
         when {
@@ -95,6 +100,7 @@ private fun ChatHeader(
     displayName: String?,
     peerActivity: PeerChatActivity,
     onBack: () -> Unit,
+    onOpenSafetyNumber: (() -> Unit)?,
 ) {
     val status =
         when {
@@ -103,12 +109,15 @@ private fun ChatHeader(
             else -> null
         }
 
-    Row(modifier = Modifier.padding(8.dp)) {
+    Row(
+        modifier = Modifier.padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         TextButton(onClick = onBack) {
             Text(stringResource(R.string.chat_back))
         }
 
-        Column(modifier = Modifier.padding(8.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(
                 text = displayName ?: stringResource(R.string.chat_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -120,6 +129,12 @@ private fun ChatHeader(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+        }
+
+        if (onOpenSafetyNumber != null) {
+            TextButton(onClick = onOpenSafetyNumber) {
+                Text(stringResource(R.string.chat_safety_number))
             }
         }
     }

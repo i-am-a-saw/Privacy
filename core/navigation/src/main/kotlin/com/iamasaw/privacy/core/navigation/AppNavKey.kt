@@ -26,6 +26,12 @@ sealed interface AppNavKey : NavKey {
         val conversationId: String,
     ) : AppNavKey
 
+    /** Opens safety-number verification for the direct chat identified by [conversationId] */
+    @Serializable
+    data class SafetyNumber(
+        val conversationId: String,
+    ) : AppNavKey
+
     /** Opens the phone number screen to request a sign-in code. */
     @Serializable
     data object PhoneEntry : AppNavKey
