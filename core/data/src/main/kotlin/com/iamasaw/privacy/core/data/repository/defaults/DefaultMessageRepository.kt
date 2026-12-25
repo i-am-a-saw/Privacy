@@ -26,6 +26,7 @@ import com.iamasaw.privacy.core.data.repository.isPermanentSendStatus
 import com.iamasaw.privacy.core.database.MessengerDatabase
 import com.iamasaw.privacy.core.database.entity.IncomingReceiptStateEntity
 import com.iamasaw.privacy.core.database.entity.MessageEntity
+import com.iamasaw.privacy.core.database.entity.PeerKeyStatus
 import com.iamasaw.privacy.core.database.entity.SyncCursorEntity
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.Message
@@ -101,9 +102,7 @@ class DefaultMessageRepository
                 database.chatTransaction {
                     currentUser.check(owner)
 
-                    checkNotNull(conversationDao.getById(conversationId.value)) {
-                        "Conversation is not cached"
-                    }
+                    database.requireSendablePeer(owner, conversationId)
 
                     val localTime =
                         nextOutgoingMicros(
@@ -322,6 +321,7 @@ class DefaultMessageRepository
                             return@chatTransaction false
                         }
 
+                        database.requireSendablePeer(owner, conversationId)
                         messages.upsert(row.copy(status = MessageStatus.PENDING.name))
                         true
                     }
@@ -404,3 +404,19 @@ class DefaultMessageRepository
             const val PAGE_SIZE = 100
         }
     }
+
+/**
+ * Checks the cached conversation and rejects queue changes for a blocked peer.
+ */
+private suspend fun MessengerDatabase.requireSendablePeer(
+    owner: UserId,
+    conversationId: ConversationId,
+) {
+    val chat =
+        checkNotNull(conversationDao().getById(conversationId.value)) {
+            "Conversation is not cached"
+        }
+
+    val pin = peerKeyDao().find(owner.value, chat.peerUserId)
+    check(pin?.status != PeerKeyStatus.CHANGED) { "Peer identity changed" }
+}
