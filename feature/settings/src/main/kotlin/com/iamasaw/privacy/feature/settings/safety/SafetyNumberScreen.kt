@@ -4,10 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,9 +21,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +60,7 @@ fun SafetyNumberRoute(
 
     if (scanning) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TextButton(onClick = { scanning = false }) {
+            TextButton(onClick = { scanning = false }, modifier = Modifier.padding(8.dp)) {
                 Text(stringResource(R.string.safety_back_to_number))
             }
 
@@ -92,11 +98,18 @@ internal fun SafetyNumberScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TextButton(onClick = onBack) {
-            Text(stringResource(R.string.privacy_back))
+        TextButton(
+            onClick = onBack,
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.privacy_back),
+                modifier = Modifier.widthIn(min = ButtonDefaults.MinWidth),
+                textAlign = TextAlign.Start,
+            )
         }
 
         Text(
@@ -105,7 +118,9 @@ internal fun SafetyNumberScreen(
         )
 
         if (state.busy) {
-            CircularProgressIndicator()
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
         }
 
         when (val lookup = state.lookup) {
@@ -133,27 +148,28 @@ internal fun SafetyNumberScreen(
                 Unit
             }
         }
-    }
 
-    state.error?.let { error ->
-        val message =
-            when (error) {
-                SafetyNumberError.LOAD -> R.string.safety_load_failed
-                SafetyNumberError.VERIFY -> R.string.safety_verify_failed
-                SafetyNumberError.MISMATCH -> R.string.safety_mismatch
-            }
+        state.error?.let { error ->
+            val message =
+                when (error) {
+                    SafetyNumberError.LOAD -> R.string.safety_load_failed
+                    SafetyNumberError.VERIFY -> R.string.safety_verify_failed
+                    SafetyNumberError.MISMATCH -> R.string.safety_mismatch
+                }
 
-        Text(
-            text = stringResource(message),
-            color = MaterialTheme.colorScheme.error,
-        )
+            Text(
+                text = stringResource(message),
+                color = MaterialTheme.colorScheme.error,
+            )
 
-        if (error == SafetyNumberError.LOAD) {
-            TextButton(onClick = onRetry, enabled = !state.busy) {
-                Text(stringResource(R.string.safety_retry))
+            if (error == SafetyNumberError.LOAD) {
+                TextButton(onClick = onRetry, enabled = !state.busy) {
+                    Text(stringResource(R.string.safety_retry))
+                }
             }
         }
     }
+
 }
 
 /**
