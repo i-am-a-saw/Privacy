@@ -13,6 +13,7 @@ import com.iamasaw.privacy.core.database.MessengerDatabase
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.IdentityKeyDto
 import com.iamasaw.privacy.core.network.identity.IdentityKeyRemoteDataSource
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /** Publishes the local identity and keeps track of public key pairs pinned for peers. */
@@ -51,5 +52,19 @@ class DefaultKeyRepository
         ): AppResult<PeerKeyResult> =
             runCatchingApp {
                 peerPins.refresh(ownerId, peerId)
+            }
+
+        /**
+         * Observes the local pin status for this account and peer.
+         */
+        override  fun observePeerKeyChanged(ownerId: UserId, peerId: UserId): Flow<Boolean> =
+            database.peerKeyDao().observeChanged(ownerId.value, peerId.value)
+
+        /**
+         * Applies an explicit acknowledgement through the pinning repository.
+         */
+        override suspend fun acknowledgePeerKeyChange(ownerId: UserId, peerId: UserId): AppResult<Boolean> =
+            runCatchingApp {
+                peerPins.acknowledgeChange(ownerId, peerId)
             }
     }
