@@ -66,7 +66,7 @@ fun SafetyNumberScanScreen(onScanned: (username: String, fingerprint: String) ->
                 onScanned(result.username, fingerprint)
                 null
             }
-        }
+        },
     )
 }
 

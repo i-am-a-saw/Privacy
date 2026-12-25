@@ -51,21 +51,22 @@ object QrPayloadCodec {
     }
 
     /**
-     * Reads one bounded [payloads] and validates the fields required by its version.
+     * Reads one bounded [payload] and validates the fields required by its version.
      */
-    @Suppress("MagicNumber")
     fun decode(payload: String): QrDecodeResult {
         if (payload.length > MAX_PAYLOAD_LENGTH) return QrDecodeResult.Invalid
 
-        val parts = payload.split(":")
-        if (parts.size < CONTACT_PARTS || parts[0] != "msgr" ||
-            !versionPattern.matches(parts[1]) || !UsernameRule.isValid(parts[2])
-        ) {
-            return QrDecodeResult.Invalid
-        }
+        val parts = payload.split(':')
+        return when {
+            parts.size < CONTACT_PARTS || parts[0] != "msgr" -> {
+                QrDecodeResult.Invalid
+            }
 
-        return when (parts[1]) {
-            "v1" -> {
+            !versionPattern.matches(parts[1]) || !UsernameRule.isValid(parts[2]) -> {
+                QrDecodeResult.Invalid
+            }
+
+            parts[1] == "v1" -> {
                 if (parts.size == CONTACT_PARTS) {
                     QrDecodeResult.Success(parts[2])
                 } else {
@@ -73,9 +74,10 @@ object QrPayloadCodec {
                 }
             }
 
-            "v2" -> {
-                if (parts.size == SAFETY_PARTS && fingerprintPattern.matches(parts[3])) {
-                    QrDecodeResult.Success(parts[2], parts[3])
+            parts[1] == "v2" -> {
+                val fingerprint = parts.last()
+                if (parts.size == SAFETY_PARTS && fingerprintPattern.matches(fingerprint)) {
+                    QrDecodeResult.Success(parts[2], fingerprint)
                 } else {
                     QrDecodeResult.Invalid
                 }

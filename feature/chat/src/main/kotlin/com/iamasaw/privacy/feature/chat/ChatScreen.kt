@@ -47,7 +47,7 @@ fun ChatScreen(
             onOpenSafetyNumber =
                 onOpenSafetyNumber.takeIf {
                     !state.loading && state.conversation != null && state.ownerId != null
-                }
+                },
         )
 
         when {

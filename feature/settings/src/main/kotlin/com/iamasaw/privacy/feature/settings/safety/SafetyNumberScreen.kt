@@ -42,7 +42,7 @@ fun SafetyNumberRoute(
     viewModel: SafetyNumberViewModel =
         hiltViewModel<SafetyNumberViewModel, SafetyNumberViewModel.Factory>(
             key = conversationId,
-            creationCallback = { factory -> factory.create(conversationId) }
+            creationCallback = { factory -> factory.create(conversationId) },
         ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,7 +93,7 @@ internal fun SafetyNumberScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack) {
             Text(stringResource(R.string.privacy_back))
@@ -129,7 +129,9 @@ internal fun SafetyNumberScreen(
                 Text(stringResource(R.string.safety_keys_changed))
             }
 
-            null -> Unit
+            null -> {
+                Unit
+            }
         }
     }
 
@@ -162,7 +164,7 @@ private fun SafetyNumberComparison(
     lookup: SafetyNumberLookup.Ready,
     scanEnabled: Boolean,
     onScan: () -> Unit,
-    qrContent: @Composable (username: String, fingerprint: String) -> Unit
+    qrContent: @Composable (username: String, fingerprint: String) -> Unit,
 ) {
     Text(
         text = lookup.peerName,

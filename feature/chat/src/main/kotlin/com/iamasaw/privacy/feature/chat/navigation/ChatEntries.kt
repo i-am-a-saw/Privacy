@@ -13,7 +13,7 @@ fun EntryProviderScope<NavKey>.chatEntries(
         ChatRoute(
             key = key,
             onBack = { onBack(key) },
-            opOpenSafetyNumber = { onOpenSafetyNumber(key) }
+            opOpenSafetyNumber = { onOpenSafetyNumber(key) },
         )
     }
 }

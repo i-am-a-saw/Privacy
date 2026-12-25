@@ -100,7 +100,7 @@ class SafetyNumberViewModel
                 is AppResult.Success -> {
                     SafetyNumberUiState(
                         lookup = result.value,
-                        error = scanError.takeIf { result.value is SafetyNumberLookup.Ready }
+                        error = scanError.takeIf { result.value is SafetyNumberLookup.Ready },
                     )
                 }
 
