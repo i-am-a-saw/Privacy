@@ -42,11 +42,29 @@ class QrPayloadCodecTest {
         }
     }
 
+    /** Keeps both fields when a safety-number QR goes through the encoder and decoder. */
+    @Test
+    fun safetyNumberRoundTripsWithItsFingerprint() {
+        val fingerprint = "0123456789abcdef".repeat(4)
+        assertEquals(
+            QrDecodeResult.Success("alice", fingerprint),
+            QrPayloadCodec.decode(QrPayloadCodec.encode("alice", fingerprint)),
+        )
+    }
+
+    /** Rejects a version 2 code with a missing or invalid fingerprint. */
+    @Test
+    fun safetyNumberRequiresAValidFingerprint() {
+        assertEquals(QrDecodeResult.Invalid, QrPayloadCodec.decode("msgr:v2:alice"))
+        assertEquals(QrDecodeResult.Invalid, QrPayloadCodec.decode("msgr:v2:alice:${"g".repeat(64)}"))
+    }
+
+    /** Reports an unsupported version for newer Messenger QR codes. */
     @Test
     fun futureVersionIsReportedSeparately() {
         assertEquals(
             QrDecodeResult.UnsupportedVersion,
-            QrPayloadCodec.decode("msgr:v2:alice"),
+            QrPayloadCodec.decode("msgr:v3:alice"),
         )
     }
 }
