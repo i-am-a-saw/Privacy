@@ -34,8 +34,52 @@ import com.iamasaw.privacy.feature.contacts.qr.QrCameraPreview
 import com.iamasaw.privacy.feature.contacts.qr.QrDecodeResult
 import com.iamasaw.privacy.feature.contacts.qr.QrPayloadCodec
 
+/**
+ * Reads a contact QR code and forwards its username to the add-contact flow.
+ */
 @Composable
 fun ScanQrScreen(onUsername: (String) -> Unit) {
+    QrScannerContent(
+        title = R.string.contacts_scan_qr,
+        explanation = R.string.contacts_scan_explanation,
+        onDecoded = { result ->
+            onUsername(result.username)
+            null
+        },
+    )
+}
+
+/**
+ * Reads the username and fingerprint from a version 2 code for safety-number comparison.
+ */
+@Composable
+fun SafetyNumberScanScreen(onScanned: (username: String, fingerprint: String) -> Unit) {
+    QrScannerContent(
+        title = R.string.contacts_scan_safety_number,
+        explanation = R.string.contacts_scan_safety_explanation,
+        onDecoded = { result ->
+            val fingerprint = result.fingerprint
+
+            if (fingerprint == null) {
+                R.string.contacts_safety_qr_required
+            } else {
+                onScanned(result.username, fingerprint)
+                null
+            }
+        }
+    )
+}
+
+/**
+ * Handles camera permission and decodes Messenger QR codes.
+ * [onDecoded] returns a string resource ID when the current flow rejects the decoded core.
+ */
+@Composable
+fun QrScannerContent(
+    title: Int,
+    explanation: Int,
+    onDecoded: (QrDecodeResult.Success) -> Int?,
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
 
@@ -84,7 +128,7 @@ fun ScanQrScreen(onUsername: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            stringResource(R.string.contacts_scan_qr),
+            stringResource(title),
             style = MaterialTheme.typography.headlineMedium,
         )
 
@@ -116,7 +160,7 @@ fun ScanQrScreen(onUsername: (String) -> Unit) {
             }
 
             else -> {
-                Text(stringResource(R.string.contacts_scan_explanation))
+                Text(stringResource(explanation))
 
                 QrCameraPreview(
                     modifier =
@@ -127,19 +171,12 @@ fun ScanQrScreen(onUsername: (String) -> Unit) {
                         scanError = R.string.contacts_camera_error
                     },
                     onPayload = { payload ->
-                        when (val result = QrPayloadCodec.decode(payload)) {
-                            is QrDecodeResult.Success -> {
-                                onUsername(result.username)
+                        scanError =
+                            when (val result = QrPayloadCodec.decode(payload)) {
+                                is QrDecodeResult.Success -> onDecoded(result)
+                                QrDecodeResult.Invalid -> R.string.contacts_qr_invalid
+                                QrDecodeResult.UnsupportedVersion -> R.string.contacts_qr_future_version
                             }
-
-                            QrDecodeResult.Invalid -> {
-                                scanError = R.string.contacts_qr_invalid
-                            }
-
-                            QrDecodeResult.UnsupportedVersion -> {
-                                scanError = R.string.contacts_qr_future_version
-                            }
-                        }
                     },
                 )
             }
