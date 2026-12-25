@@ -16,6 +16,7 @@ import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageDto
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +32,16 @@ class ChatMapperTest {
             codec,
             CipherRegistry(listOf(NoOpCipher())),
             object : KeyRepository {
+                override fun observePeerKeyChanged(
+                    ownerId: UserId,
+                    peerId: UserId,
+                ) = flowOf(false)
+
+                override suspend fun acknowledgePeerKeyChange(
+                    ownerId: UserId,
+                    peerId: UserId,
+                ): AppResult<Boolean> = AppResult.Success(false)
+
                 /** Fails if legacy decoding attempts to publish an identity. */
                 override suspend fun ensurePublished(userId: UserId): AppResult<Unit> =
                     error("Legacy decoding must not publish an identity")

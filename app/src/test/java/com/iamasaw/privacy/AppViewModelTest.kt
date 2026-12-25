@@ -13,6 +13,7 @@ import com.iamasaw.privacy.core.navigation.AppNavKey
 import com.iamasaw.privacy.core.testing.rule.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -43,6 +44,16 @@ class AppViewModelTest {
     /** Supplies the publication behavior used by the app startup tests. */
     private fun keyRepositoryForTest(publish: suspend (UserId) -> AppResult<Unit>): KeyRepository =
         object : KeyRepository {
+            override fun observePeerKeyChanged(
+                ownerId: UserId,
+                peerId: UserId,
+            ) = flowOf(false)
+
+            override suspend fun acknowledgePeerKeyChange(
+                ownerId: UserId,
+                peerId: UserId,
+            ): AppResult<Boolean> = AppResult.Success(false)
+
             /** Runs the test's publication response for [userId]. */
             override suspend fun ensurePublished(userId: UserId): AppResult<Unit> = publish(userId)
 

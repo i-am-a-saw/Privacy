@@ -13,4 +13,11 @@
     <string name="chat_peer_online">Online</string>
     <string name="chat_peer_typing">typing…</string>
     <string name="chat_safety_number">Safety number</string>
+    <string name="chat_peer_keys_changed">Your contact’s security keys changed. Sending is paused.</string>
+    <string name="chat_peer_keys_review">Review change</string>
+    <string name="chat_peer_keys_confirm_title">Accept new security keys?</string>
+    <string name="chat_peer_keys_confirm_message">Continue if you expected this change. You can verify the new keys with the safety number afterward.</string>
+    <string name="chat_peer_keys_accept">Accept new keys</string>
+    <string name="chat_peer_keys_cancel">Cancel</string>
+    <string name="chat_peer_keys_accept_failed">Could not accept the new keys. Try again.</string>
 </resources>

@@ -21,7 +21,7 @@ internal fun ChatMessageItem(
     older: Message?,
     ownerId: UserId,
     retrying: Boolean,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current

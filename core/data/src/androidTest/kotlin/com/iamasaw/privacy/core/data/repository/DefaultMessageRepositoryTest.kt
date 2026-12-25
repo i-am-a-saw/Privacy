@@ -3,11 +3,16 @@ package com.iamasaw.privacy.core.data.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.mapper.toConversation
 import com.iamasaw.privacy.core.data.mapper.toEpochMicros
 import com.iamasaw.privacy.core.data.mapper.toMessage
+import com.iamasaw.privacy.core.database.entity.MessageEntity
+import com.iamasaw.privacy.core.database.entity.PeerKeyEntity
+import com.iamasaw.privacy.core.database.entity.PeerKeyStatus
 import com.iamasaw.privacy.core.model.MessageContent
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.MessageStatus
 import com.iamasaw.privacy.core.model.UndecryptableReason
 import com.iamasaw.privacy.core.model.UserId
 import com.iamasaw.privacy.core.network.dto.MessageCursorDto
@@ -45,6 +50,41 @@ class DefaultMessageRepositoryTest {
                 assertEquals(listOf(UserId("alice") to testChat), f.scheduled)
                 assertTrue(f.remote.insertCalls.isEmpty())
                 assertTrue(f.remote.stored.isEmpty())
+            }
+        }
+
+    @Test
+    fun changedPeerKeyBlocksEnqueueAndRetry() =
+        runBlocking {
+            withMessageRepository { f ->
+                f.database.peerKeyDao().insert(
+                    PeerKeyEntity(
+                        ownerId = "alice",
+                        userId = "bob",
+                        algorithm = IDENTITY_KEY_ALGORITHM,
+                        agreementKey = ByteArray(32) { 1 },
+                        signingKey = ByteArray(32) { 2 },
+                        firstSeenAtMicros = 0L,
+                        verifiedAtMicros = null,
+                        status = PeerKeyStatus.CHANGED,
+                    ),
+                )
+                val failed =
+                    MessageEntity(
+                        id = "failed",
+                        conversationId = testChat.value,
+                        senderId = "alice",
+                        text = "retry me",
+                        localCreatedAtMicros = 0L,
+                        status = MessageStatus.FAILED.name,
+                    )
+                f.database.messageDao().upsert(failed)
+
+                assertTrue(f.repository.enqueueOutgoing(testChat, "new draft") is AppResult.Failure)
+                assertTrue(f.repository.retryOutgoing(testChat, MessageId(failed.id)) is AppResult.Failure)
+                assertEquals(listOf(failed), f.rows())
+                assertTrue(f.scheduled.isEmpty())
+                assertTrue(f.remote.insertCalls.isEmpty())
             }
         }
 
