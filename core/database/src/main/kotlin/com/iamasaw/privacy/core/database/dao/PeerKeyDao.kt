@@ -3,7 +3,9 @@ package com.iamasaw.privacy.core.database.dao
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Update
 import com.iamasaw.privacy.core.database.entity.PeerKeyEntity
+import kotlinx.coroutines.flow.Flow
 
 /** Reads and records the public key pairs pinned by a local account. */
 @Dao
@@ -48,4 +50,26 @@ interface PeerKeyDao {
         userId: String,
         verifiedAtMicros: Long,
     ): Int
+
+    /**
+     * Emits whether [ownerId]'s pin for [userId] is blocked by a key change.
+     */
+    @Query(
+        """
+            SELECT EXISTS (
+                SELECT 1
+                FROM peer_keys
+                WHERE owner_id = :ownerId
+                    AND user_id = :userId
+                    AND status = 'CHANGED'
+            )
+        """,
+    )
+    fun observeChanged(ownerId: String, userId: String): Flow<Boolean>
+
+    /**
+     * Replaces the stored fields of an existing [pin].
+     */
+    @Update
+    suspend fun update(pin: PeerKeyEntity): Int
 }
