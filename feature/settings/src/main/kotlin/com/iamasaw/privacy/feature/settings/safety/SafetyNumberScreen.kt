@@ -4,14 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,78 +94,74 @@ internal fun SafetyNumberScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
-        TextButton(
-            onClick = onBack,
-            contentPadding = PaddingValues(0.dp)
+        TextButton(onClick = onBack) {
+            Text(stringResource(R.string.privacy_back))
+        }
+
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = stringResource(R.string.privacy_back),
-                modifier = Modifier.widthIn(min = ButtonDefaults.MinWidth),
-                textAlign = TextAlign.Start,
+                text = stringResource(R.string.safety_title),
+                style = MaterialTheme.typography.headlineMedium,
             )
-        }
 
-        Text(
-            text = stringResource(R.string.safety_title),
-            style = MaterialTheme.typography.headlineMedium,
-        )
-
-        if (state.busy) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            if (state.busy) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
             }
-        }
 
-        when (val lookup = state.lookup) {
-            is SafetyNumberLookup.Ready -> {
-                SafetyNumberComparison(
-                    lookup = lookup,
-                    scanEnabled = !state.busy,
-                    onScan = onScan,
-                    qrContent = qrContent,
+            when (val lookup = state.lookup) {
+                is SafetyNumberLookup.Ready -> {
+                    SafetyNumberComparison(
+                        lookup = lookup,
+                        scanEnabled = !state.busy,
+                        onScan = onScan,
+                        qrContent = qrContent,
+                    )
+                }
+
+                SafetyNumberLookup.Missing -> {
+                    Text(stringResource(R.string.safety_keys_missing))
+                    TextButton(onClick = onRetry, enabled = !state.busy) {
+                        Text(stringResource(R.string.safety_retry))
+                    }
+                }
+
+                SafetyNumberLookup.Changed -> {
+                    Text(stringResource(R.string.safety_keys_changed))
+                }
+
+                null -> {
+                    Unit
+                }
+            }
+
+            state.error?.let { error ->
+                val message =
+                    when (error) {
+                        SafetyNumberError.LOAD -> R.string.safety_load_failed
+                        SafetyNumberError.VERIFY -> R.string.safety_verify_failed
+                        SafetyNumberError.MISMATCH -> R.string.safety_mismatch
+                    }
+
+                Text(
+                    text = stringResource(message),
+                    color = MaterialTheme.colorScheme.error,
                 )
-            }
 
-            SafetyNumberLookup.Missing -> {
-                Text(stringResource(R.string.safety_keys_missing))
-                TextButton(onClick = onRetry, enabled = !state.busy) {
-                    Text(stringResource(R.string.safety_retry))
-                }
-            }
-
-            SafetyNumberLookup.Changed -> {
-                Text(stringResource(R.string.safety_keys_changed))
-            }
-
-            null -> {
-                Unit
-            }
-        }
-
-        state.error?.let { error ->
-            val message =
-                when (error) {
-                    SafetyNumberError.LOAD -> R.string.safety_load_failed
-                    SafetyNumberError.VERIFY -> R.string.safety_verify_failed
-                    SafetyNumberError.MISMATCH -> R.string.safety_mismatch
-                }
-
-            Text(
-                text = stringResource(message),
-                color = MaterialTheme.colorScheme.error,
-            )
-
-            if (error == SafetyNumberError.LOAD) {
-                TextButton(onClick = onRetry, enabled = !state.busy) {
-                    Text(stringResource(R.string.safety_retry))
+                if (error == SafetyNumberError.LOAD) {
+                    TextButton(onClick = onRetry, enabled = !state.busy) {
+                        Text(stringResource(R.string.safety_retry))
+                    }
                 }
             }
         }
     }
-
 }
 
 /**
