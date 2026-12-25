@@ -52,7 +52,7 @@ class SafetyNumberRepository
         private val identity: IdentityKeyManager,
         private val keys: KeyRepository,
         private val profiles: ProfileRepository,
-        private val clock: Clock
+        private val clock: Clock,
     ) {
         private val pins = database.peerKeyDao()
 
@@ -66,8 +66,14 @@ class SafetyNumberRepository
                 val peer = UserId(chat.peerUserId)
 
                 when (val pin = keys.refreshPeerKey(owner, peer).requireValue()) {
-                    PeerKeyResult.Missing -> SafetyNumberLookup.Missing
-                    PeerKeyResult.Changed -> SafetyNumberLookup.Changed
+                    PeerKeyResult.Missing -> {
+                        SafetyNumberLookup.Missing
+                    }
+
+                    PeerKeyResult.Changed -> {
+                        SafetyNumberLookup.Changed
+                    }
+
                     is PeerKeyResult.Available -> {
                         val profile = checkNotNull(profiles.fetchOwnProfile().requireValue())
                         check(profile.id == owner)
@@ -77,12 +83,13 @@ class SafetyNumberRepository
                         currentUser.check(owner)
 
                         SafetyNumberLookup.Ready(
-                            number = SafetyNumberCalculator.calculate(
-                                owner,
-                                localKeys,
-                                peer,
-                                IdentityPublicKeys(pin.agreementKey, pin.signingKey)
-                            ),
+                            number =
+                                SafetyNumberCalculator.calculate(
+                                    owner,
+                                    localKeys,
+                                    peer,
+                                    IdentityPublicKeys(pin.agreementKey, pin.signingKey),
+                                ),
                             ownerUsername = profile.username,
                             peerName = chat.peerDisplayName,
                             verified = pin.verifiedAtMicros != null,
@@ -109,7 +116,9 @@ class SafetyNumberRepository
                 if (
                     username != chat.peerUsername ||
                     refreshed !is PeerKeyResult.Available
-                ) return@runCatchingApp false
+                ) {
+                    return@runCatchingApp false
+                }
 
                 val localKeys = checkNotNull(identity.getSavedPublicKeys(owner.value))
 
@@ -119,14 +128,17 @@ class SafetyNumberRepository
 
                     if (pin == null || pin.status == PeerKeyStatus.CHANGED ||
                         pin.algorithm != IDENTITY_KEY_ALGORITHM
-                    ) return@chatTransaction false
+                    ) {
+                        return@chatTransaction false
+                    }
 
-                    val expected = SafetyNumberCalculator.calculate(
-                        owner,
-                        localKeys,
-                        peer,
-                        IdentityPublicKeys(pin.agreementKey, pin.signingKey)
-                    )
+                    val expected =
+                        SafetyNumberCalculator.calculate(
+                            owner,
+                            localKeys,
+                            peer,
+                            IdentityPublicKeys(pin.agreementKey, pin.signingKey),
+                        )
 
                     if (expected.fingerprint != fingerprint) return@chatTransaction false
 
@@ -144,7 +156,7 @@ class SafetyNumberRepository
          * Unwraps a successful lookup and lets the outer operation report a failed lookup.
          */
         private fun <T> AppResult<T>.requireValue(): T =
-            when(this) {
+            when (this) {
                 is AppResult.Success -> value
                 is AppResult.Failure -> error("Safety-number lookup failed")
             }

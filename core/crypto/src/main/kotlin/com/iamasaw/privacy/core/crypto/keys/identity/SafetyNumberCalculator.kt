@@ -9,6 +9,7 @@ import java.util.UUID
 private const val PUBLIC_KEY_BYTES = 32
 private const val DISPLAY_DIGITS = 60
 private const val FINGERPRINT_LENGTH = 64
+private const val HEX_RADIX = 16
 private val DISPLAY_MODULUS = BigInteger.TEN.pow(DISPLAY_DIGITS)
 private val SAFETY_NUMBER_DOMAIN = "privacy:safety-number:a1-v1\u0000".encodeToByteArray()
 
@@ -46,7 +47,7 @@ object SafetyNumberCalculator {
 
         return SafetyNumber(
             digits = number.mod(DISPLAY_MODULUS).toString().padStart(DISPLAY_DIGITS, '0'),
-            fingerprint = number.toString(16).padStart(FINGERPRINT_LENGTH, '0')
+            fingerprint = number.toString(HEX_RADIX).padStart(FINGERPRINT_LENGTH, '0'),
         )
     }
 }
