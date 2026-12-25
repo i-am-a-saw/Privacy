@@ -25,6 +25,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,6 +110,8 @@ class ChatViewModel
                 ChatAction.DismissError -> {
                     mutableUiState.update { it.copy(error = null) }
                 }
+
+                ChatAction.AcceptPeerKeyChange -> acceptPeerKeyChange()
             }
         }
 
@@ -142,8 +145,24 @@ class ChatViewModel
                     .map { it.ownerId to it.conversation?.peer?.id }
                     .distinctUntilChanged()
                     .collectLatest { (owner, peer) ->
+                        mutableUiState.update {
+                            it.copy(
+                                peerKeyChanged = null,
+                                acceptingPeerKeys = false,
+                                acceptPeerKeysFailed = false,
+                            )
+                        }
+
                         if (owner != null && peer != null && owner != peer) {
-                            keyRepository.refreshPeerKey(owner, peer)
+                            coroutineScope {
+                                keyRepository.observePeerKeyChanged(owner, peer)
+                                    .onEach { changed ->
+                                        mutableUiState.update { it.copy(peerKeyChanged = changed) }
+                                    }
+                                    .launchIn(this)
+
+                                keyRepository.refreshPeerKey(owner, peer)
+                            }
                         }
                     }
             }
@@ -156,7 +175,7 @@ class ChatViewModel
 
         private fun send() {
             val state = uiState.value
-            if (state.ownerId == null || state.conversation == null) return
+            if (state.ownerId == null || state.conversation == null || !state.canSendWithPeerKeys) return
             if (state.saving || state.draft.isBlank()) return
 
             val text = state.draft
@@ -183,7 +202,7 @@ class ChatViewModel
 
         private fun retryMessage(id: MessageId) {
             val state = uiState.value
-            if (state.ownerId == null || id in state.retrying) return
+            if (state.ownerId == null || id in state.retrying || !state.canSendWithPeerKeys) return
 
             mutableUiState.update {
                 it.copy(
@@ -222,6 +241,30 @@ class ChatViewModel
                                 else -> it.error
                             },
                     )
+                }
+            }
+        }
+
+        private fun acceptPeerKeyChange() {
+            val state = uiState.value
+            val owner = state.ownerId
+            val peer = state.conversation?.peer?.id
+
+            if (owner == null || peer == null) return
+            if (state.peerKeyChanged != true || state.acceptingPeerKeys) return
+
+            mutableUiState.update { it.copy(acceptingPeerKeys = true, acceptPeerKeysFailed = false) }
+
+            viewModelScope.launch {
+                val result = keyRepository.acknowledgePeerKeyChange(owner, peer)
+                val accepted = result is AppResult.Success && result.value
+
+                mutableUiState.update {
+                    if (it.ownerId == owner && it.conversation?.peer?.id == peer) {
+                        it.copy(acceptingPeerKeys = false, acceptPeerKeysFailed = !accepted)
+                    } else {
+                        it
+                    }
                 }
             }
         }

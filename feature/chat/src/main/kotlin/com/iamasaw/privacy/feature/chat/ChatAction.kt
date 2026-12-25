@@ -18,4 +18,7 @@ sealed interface ChatAction {
     data object RetryLoading : ChatAction
 
     data object DismissError : ChatAction
+
+    /** Confirms that the user accepts the peer's currently published replacement keys. */
+    data object AcceptPeerKeyChange : ChatAction
 }

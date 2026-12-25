@@ -12,7 +12,15 @@ data class ChatUiState(
     val saving: Boolean = false,
     val retrying: Set<MessageId> = emptySet(),
     val error: ChatError? = null,
-)
+    val peerKeyChanged: Boolean? = null,
+    val acceptingPeerKeys: Boolean = false,
+    val acceptPeerKeysFailed: Boolean = false,
+) {
+    /** Allows outgoing actions once Room confirms the peer's pin is usable. */
+    val canSendWithPeerKeys: Boolean
+        get() = peerKeyChanged == false && !acceptingPeerKeys
+
+}
 
 enum class ChatError {
     LOAD,
