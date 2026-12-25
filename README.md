@@ -7,6 +7,7 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 ![Hilt](https://img.shields.io/badge/Hilt-2196F3?style=flat-square)
 ![Room 3](https://img.shields.io/badge/Room_3-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![DataStore](https://img.shields.io/badge/DataStore-008577?style=flat-square)
+![Tink](https://img.shields.io/badge/Tink-4285F4?style=flat-square)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Firebase Cloud Messaging](https://img.shields.io/badge/Firebase_Cloud_Messaging-FFCA28?style=flat-square&logo=firebase&logoColor=black)
@@ -23,12 +24,14 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 
 **Milestone 4 — End-to-end encryption, phase A (in progress)**
 
-Phase A covers encryption for direct messages, peer key verification, and handling tampered or replayed messages. The current build still uses `NoOpCipher`, so Supabase can read message contents. **Educational and unaudited.**
+New direct text messages use signed, encrypted `a1-v1` envelopes. Older `none-v0` messages remain readable during Phase A. Room stores local chat history as plaintext, and Supabase still sees delivery metadata. **Educational and unaudited.** [Threat model](docs/security/thread-model.md)
 
 ### Available features
 
 - Phone sign-in, profile setup, and device-local contacts added by username or QR code.
 - Direct chats with paged history, unread counts, and delivery and read receipts.
+- Unreadable incoming messages appear as placeholders while the rest of the inbox continues to sync.
+- Open **Safety number** from a chat to compare digits or scan the peer’s QR code. A changed peer key pauses sending. Accepting the replacement clears the previous verification status.
 - Offline sending with ordered retries and Realtime catch-up after reconnecting.
 - Per-chat Online and typing indicators. Open **Privacy** from the chat list to control what you share and whether new notifications show previews.
 - Grouped Android notifications that open the matching chat. FCM carries only routing data. The app fetches messages from Supabase before posting a notification and hides previews by default.
@@ -44,6 +47,7 @@ Supabase installs the [server retention job](docs/adr/007-message-retention.md) 
 | Interface | Jetpack Compose, Material 3, Navigation 3, Paging 3 |
 | Dependency injection | Hilt, KSP |
 | Local storage | Room 3, bundled SQLite, Preferences DataStore |
+| Message encryption | Google Tink, HPKE with X25519, Ed25519 signatures, Android Keystore |
 | Backend | Supabase, PostgreSQL, supabase-kt, Ktor/OkHttp |
 | Synchronization | WorkManager, Supabase Realtime |
 | Push notifications | Firebase Cloud Messaging, Supabase Edge Functions, Deno |
@@ -59,25 +63,25 @@ Features communicate through shared models, repositories, and navigation keys. F
 | Module | Responsibility |
 |---|---|
 | `app` | Application entry point, root navigation, authentication gate, FCM service |
-| `core:model` | User, session, conversation, message, and privacy settings models |
+| `core:model` | User, session, conversation, message, safety-number, and privacy settings models |
 | `core:common` | Results, errors, dispatchers, clock, username rules |
 | `core:designsystem` | Theme, typography, reusable components |
 | `core:testing` | Shared test utilities |
 | `core:navigation` | Serializable navigation keys |
 | `core:network` | Supabase client and Hilt setup, remote data sources grouped by backend area, DTOs, Realtime connection |
-| `core:data` | Repositories, message and receipt queues, privacy controls, sign-out orchestration |
-| `core:database` | Room entities, DAOs, migrations, exported schemas |
-| `core:datastore` | Privacy preferences and sign-out recovery flag |
+| `core:data` | Repositories, message and receipt queues, peer key pinning, safety-number verification, sign-out |
+| `core:database` | Room chat history, peer key pins, migrations, exported schemas |
+| `core:datastore` | Privacy preferences, wrapped identity keys, sign-out recovery flag |
 | `core:domain` | Send-message, start-chat, and observe-conversations use cases |
-| `core:crypto` | Message codec, cipher interfaces, development-only NoOpCipher |
+| `core:crypto` | Message and envelope codecs, A1 cipher, identity keys, safety-number calculation |
 | `core:ui` | Shared chat components |
 | `core:notifications` | Notification channels, grouped notifications, tap intents, active chat tracking |
 | `feature:auth` | Phone entry and OTP verification |
 | `feature:onboarding` | Profile and username setup |
-| `feature:contacts` | Contact list, username search, QR display and scanning |
+| `feature:contacts` | Contact list, username search, contact and safety-number QR codes |
 | `feature:chatlist` | Conversations, previews, unread badges, contact picker |
-| `feature:chat` | Message history, composer, retries, receipts, and chat activity |
-| `feature:settings` | Privacy controls for receipts, typing, Presence, and notification previews |
+| `feature:chat` | Message history, composer, retries, receipts, chat activity, and key-change warnings |
+| `feature:settings` | Privacy controls and safety-number comparison |
 | `sync` | Foreground Realtime bridge and account coordination, WorkManager jobs in `work`, notification handling and device state in `push` |
 | `build-logic` | Shared Gradle convention plugins; an included build |
 
@@ -211,6 +215,7 @@ Architecture decisions:
 - [ADR-005 — Outbox ordering and recovery](docs/adr/005-outbox-ordering.md)
 - [ADR-006 — Push payloads](docs/adr/006-push-payloads.md)
 - [ADR-007 — Server message retention](docs/adr/007-message-retention.md)
+- [ADR-008 — Privacy settings](docs/adr/008-privacy-settings.md)
 
 ## Author
 
