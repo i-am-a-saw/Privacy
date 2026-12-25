@@ -16,6 +16,7 @@ import com.iamasaw.privacy.core.navigation.AppNavKey.ChatKey
 fun ChatRoute(
     key: ChatKey,
     onBack: () -> Unit,
+    onOpenSafetyNumber: () -> Unit,
     viewModel: ChatViewModel =
         hiltViewModel<ChatViewModel, ChatViewModel.Factory>(
             key = key.conversationId,
@@ -51,6 +52,7 @@ fun ChatRoute(
         messages = messages,
         onAction = viewModel::onAction,
         onBack = onBack,
+        onOpenSafetyNumber = onOpenSafetyNumber,
         onRetryLoading = {
             viewModel.onAction(ChatAction.RetryLoading)
             messages.retry()

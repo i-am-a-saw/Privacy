@@ -18,12 +18,15 @@ class QrRenderer
     constructor(
         @Dispatcher(MessengerDispatchers.DEFAULT) private val dispatcher: CoroutineDispatcher,
     ) {
-        suspend fun render(username: String): Bitmap? =
+        suspend fun render(
+            username: String,
+            fingerprint: String? = null,
+        ): Bitmap? =
             withContext(dispatcher) {
                 try {
                     val matrix =
                         QRCodeWriter().encode(
-                            QrPayloadCodec.encode(username),
+                            QrPayloadCodec.encode(username, fingerprint),
                             BarcodeFormat.QR_CODE,
                             QR_SIZE,
                             QR_SIZE,

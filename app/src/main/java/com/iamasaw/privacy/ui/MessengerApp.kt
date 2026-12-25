@@ -33,9 +33,12 @@ import com.iamasaw.privacy.feature.chatlist.navigation.chatListEntries
 import com.iamasaw.privacy.feature.contacts.AddContactRoute
 import com.iamasaw.privacy.feature.contacts.ContactsListRoute
 import com.iamasaw.privacy.feature.contacts.MyQrRoute
+import com.iamasaw.privacy.feature.contacts.SafetyNumberQrCode
+import com.iamasaw.privacy.feature.contacts.SafetyNumberScanScreen
 import com.iamasaw.privacy.feature.contacts.ScanQrScreen
 import com.iamasaw.privacy.feature.onboarding.ProfileSetupRoute
 import com.iamasaw.privacy.feature.settings.PrivacySettingsRoute
+import com.iamasaw.privacy.feature.settings.safety.SafetyNumberRoute
 
 @Composable
 fun MessengerApp(
@@ -163,11 +166,8 @@ private fun GateNavHost(
 
                 homeEntries(backStack, homeContent, offerNotificationPermission)
 
-                chatEntries { destination ->
-                    if (backStack.lastOrNull() == destination) {
-                        backStack.removeAt(backStack.lastIndex)
-                    }
-                }
+                chatAndSafetyEntries(backStack)
+
                 entry<AppNavKey.AddContact> { destination ->
                     AddContactRoute(
                         initialUsername = destination.username,
@@ -195,6 +195,38 @@ private fun GateNavHost(
                 }
             },
     )
+}
+
+private fun EntryProviderScope<NavKey>.chatAndSafetyEntries(backStack: NavBackStack<NavKey>) {
+    chatEntries(
+        onBack = { destination ->
+            if (backStack.lastOrNull() == destination) {
+                backStack.removeAt(backStack.lastIndex)
+            }
+        },
+        onOpenSafetyNumber = { destination ->
+            if (backStack.lastOrNull() == destination) {
+                backStack.add(AppNavKey.SafetyNumber(destination.conversationId))
+            }
+        },
+    )
+
+    entry<AppNavKey.SafetyNumber> { destination ->
+        SafetyNumberRoute(
+            conversationId = destination.conversationId,
+            onBack = {
+                if (backStack.lastOrNull() == destination) {
+                    backStack.removeAt(backStack.lastIndex)
+                }
+            },
+            qrContent = { username, fingerprint ->
+                SafetyNumberQrCode(username, fingerprint)
+            },
+            scanContent = { onScanned ->
+                SafetyNumberScanScreen(onScanned = onScanned)
+            },
+        )
+    }
 }
 
 private fun EntryProviderScope<NavKey>.homeEntries(

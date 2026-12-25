@@ -31,4 +31,21 @@ interface PeerKeyDao {
         ownerId: String,
         userId: String,
     )
+
+    /**
+     * Records when [ownerId] verified the current usable pin for [userId].
+     */
+    @Query(
+        """
+            UPDATE peer_keys
+            SET status = 'VERIFIED', verified_at_micros = :verifiedAtMicros
+            WHERE owner_id = :ownerId AND user_id = :userId
+                AND status IN ('UNVERIFIED', 'VERIFIED')
+        """,
+    )
+    suspend fun markVerified(
+        ownerId: String,
+        userId: String,
+        verifiedAtMicros: Long,
+    ): Int
 }

@@ -47,12 +47,13 @@ internal class FakeConversationRemote : ConversationRemoteDataSource {
     }
 }
 
-internal suspend fun readyChatUser(): CurrentChatUser {
+/** Creates a resolved chat session for the fixture's signed-in [owner]. */
+internal suspend fun readyChatUser(owner: UserId = UserId("alice")): CurrentChatUser {
     val auth =
         object : AuthRepository {
             override val sessionState =
                 MutableStateFlow<SessionState>(
-                    SessionState.SignedIn(UserId("alice")),
+                    SessionState.SignedIn(owner),
                 )
 
             override suspend fun requestCode(phone: String): AppResult<Unit> = AppResult.Success(Unit)

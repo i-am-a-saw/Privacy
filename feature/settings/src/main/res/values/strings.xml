@@ -11,4 +11,16 @@
     <string name="privacy_previews">Show notification previews</string>
     <string name="privacy_previews_description">Include the sender and message text in new notifications.</string>
     <string name="privacy_save_failed">Could not save this change. Try again.</string>
+
+    <string name="safety_title">Safety number</string>
+    <string name="safety_explanation">Compare these digits with your contact in person, or scan the code on their screen.</string>
+    <string name="safety_verified">Verified on this device</string>
+    <string name="safety_scan_peer">Scan their QR code</string>
+    <string name="safety_back_to_number">Back to safety number</string>
+    <string name="safety_keys_missing">Your contact hasn’t published their security keys yet.</string>
+    <string name="safety_keys_changed">Your contact’s security keys changed.</string>
+    <string name="safety_load_failed">Could not load the safety number.</string>
+    <string name="safety_verify_failed">Could not verify the code. Try scanning it again.</string>
+    <string name="safety_mismatch">This code doesn’t match the safety number for this chat.</string>
+    <string name="safety_retry">Retry</string>
 </resources>
