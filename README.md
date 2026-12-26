@@ -20,6 +20,12 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 ![JUnit 4](https://img.shields.io/badge/JUnit_4-25A162?style=flat-square&logo=junit4&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
+## Screenshots
+
+| Chats | Direct chat | Privacy settings |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/chat-list.jpg" alt="Chat list with message previews and unread badges" width="220"> | <img src="docs/screenshots/direct-chat.jpg" alt="Direct chat with incoming and outgoing messages" width="220"> | <img src="docs/screenshots/privacy-settings.jpg" alt="Privacy controls for read receipts, typing, chat activity, and notification previews" width="220"> |
+
 ## Project status
 
 **Milestone 4 — End-to-end encryption, phase A (in progress)**
