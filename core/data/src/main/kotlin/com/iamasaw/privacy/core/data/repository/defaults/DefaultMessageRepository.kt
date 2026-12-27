@@ -67,7 +67,6 @@ class DefaultMessageRepository
         private val messages = database.messageDao()
         private val conversationDao = database.conversationDao()
         private val cursors = database.syncCursorDao()
-        private val incomingReceipts = database.incomingReceiptStateDao()
         private val inboxMutex = Mutex()
 
         /** Loads [conversationId]'s history through Room paging and maps rows to [Message] values. */
@@ -160,7 +159,7 @@ class DefaultMessageRepository
 
                     val response =
                         try {
-                            val peer = requireConversationPeer(row.conversationId)
+                            val peer = database.requireConversationPeer(row.conversationId)
                             val request = payloads.outgoing(row, peer)
                             currentUser.check(owner)
                             remote.insert(request)
@@ -240,7 +239,7 @@ class DefaultMessageRepository
                             currentUser.check(owner)
 
                             decoded.forEach { incoming ->
-                                cacheInboxRow(owner, incoming, messages.getById(incoming.id))
+                                database.cacheInboxRow(owner, incoming, messages.getById(incoming.id))
                             }
 
                             cursors.upsert(
@@ -270,11 +269,13 @@ class DefaultMessageRepository
                 database.chatTransaction {
                     currentUser.check(owner)
 
-                    val chat = conversationDao.getById(push.conversationId.value)
-                        ?: return@chatTransaction false
+                    val chat =
+                        conversationDao.getById(push.conversationId.value)
+                            ?: return@chatTransaction false
                     val peer = UserId(chat.peerUserId)
-                    val pin = database.peerKeyDao().find(owner.value, peer.value)
-                        ?: return@chatTransaction false
+                    val pin =
+                        database.peerKeyDao().find(owner.value, peer.value)
+                            ?: return@chatTransaction false
 
                     if (peer == owner || pin.status == PeerKeyStatus.CHANGED ||
                         pin.algorithm != IDENTITY_KEY_ALGORITHM
@@ -282,14 +283,15 @@ class DefaultMessageRepository
                         return@chatTransaction false
                     }
 
-                    val dto = MessageDto(
-                        id = push.messageId.value,
-                        conversationId = chat.id,
-                        senderId = peer.value,
-                        payload = push.envelope,
-                        cipherSuite = CipherSuite.A1_V1.value,
-                        createdAt = push.createdAt,
-                    )
+                    val dto =
+                        MessageDto(
+                            id = push.messageId.value,
+                            conversationId = chat.id,
+                            senderId = peer.value,
+                            payload = push.envelope,
+                            cipherSuite = CipherSuite.A1_V1.value,
+                            createdAt = push.createdAt,
+                        )
                     val incoming = payloads.incoming(dto, owner, peer, pin.signingKey)
                     currentUser.check(owner)
 
@@ -301,7 +303,7 @@ class DefaultMessageRepository
                     }
 
                     if (existing == null || existing.undecryptableReason != null) {
-                        cacheInboxRow(owner, incoming, existing)
+                        database.cacheInboxRow(owner, incoming, existing)
                     }
                     true
                 }
@@ -320,18 +322,6 @@ class DefaultMessageRepository
                     conversationDao.upsert(it)
                 }
             }
-        }
-
-        /**
-         * Finds the expected peer in the saved direct conversation.
-         */
-        private suspend fun requireConversationPeer(conversationId: String): UserId {
-            val conversation =
-                checkNotNull(conversationDao.getById(conversationId)) {
-                    "Missing conversation"
-                }
-
-            return UserId(conversation.peerUserId)
         }
 
         /** Moves a failed [messageId] in [conversationId] back to pending and requests an outbox run. */
@@ -424,7 +414,7 @@ class DefaultMessageRepository
             if (message.senderId == owner.value && message.cipherSuite == CipherSuite.A1_V1.value) {
                 messages.getById(message.id)?.let { local -> payloads.acknowledge(local, message) }
             } else {
-                val peer = requireConversationPeer(message.conversationId)
+                val peer = database.requireConversationPeer(message.conversationId)
                 try {
                     payloads.incoming(message, owner, peer)
                 } catch (failure: MessageRejectedException) {
@@ -432,34 +422,44 @@ class DefaultMessageRepository
                 }
             }
 
-        /** Saves an inbox row and queues delivery when a readable incoming copy first appears. */
-        private suspend fun cacheInboxRow(
-            owner: UserId,
-            incoming: MessageEntity,
-            existing: MessageEntity?,
-        ) {
-            val rejected = incoming.undecryptableReason != null
-            if (rejected && existing != null) return
-
-            messages.upsert(incoming.mergeExisting(existing))
-            val hadReadableCopy = existing != null && existing.undecryptableReason == null
-
-            if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
-                incomingReceipts.insertIfAbsent(
-                    IncomingReceiptStateEntity(
-                        ownerId = owner.value,
-                        messageId = incoming.id,
-                        requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
-                    ),
-                )
-            }
-        }
-
         /** Holds the page size used by local history and inbox sync. */
         private companion object {
             const val PAGE_SIZE = 100
         }
     }
+
+/** Finds the expected peer in the saved direct conversation. */
+private suspend fun MessengerDatabase.requireConversationPeer(conversationId: String): UserId {
+    val conversation =
+        checkNotNull(conversationDao().getById(conversationId)) {
+            "Missing conversation"
+        }
+
+    return UserId(conversation.peerUserId)
+}
+
+/** Saves an inbox row and queues delivery when a readable incoming copy first appears. */
+private suspend fun MessengerDatabase.cacheInboxRow(
+    owner: UserId,
+    incoming: MessageEntity,
+    existing: MessageEntity?,
+) {
+    val rejected = incoming.undecryptableReason != null
+    if (rejected && existing != null) return
+
+    messageDao().upsert(incoming.mergeExisting(existing))
+    val hadReadableCopy = existing != null && existing.undecryptableReason == null
+
+    if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
+        incomingReceiptStateDao().insertIfAbsent(
+            IncomingReceiptStateEntity(
+                ownerId = owner.value,
+                messageId = incoming.id,
+                requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
+            ),
+        )
+    }
+}
 
 /**
  * Checks the cached conversation and rejects queue changes for a blocked peer.
