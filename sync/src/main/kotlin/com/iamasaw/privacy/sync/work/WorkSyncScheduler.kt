@@ -9,6 +9,7 @@ import com.iamasaw.privacy.core.data.repository.OutboxScheduler
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.push.PushEnvelope
 import com.iamasaw.privacy.sync.work.SyncWork.REGISTER_DEVICE_NAME
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -64,12 +65,13 @@ class WorkSyncScheduler
             conversationId: ConversationId,
             messageId: MessageId,
             expedited: Boolean,
+            envelope: PushEnvelope? = null,
         ): Operation =
             work
                 .enqueueUniqueWork(
                     SyncWork.pushInboxName(owner, messageId),
                     ExistingWorkPolicy.KEEP,
-                    SyncWork.pushInbox(owner, conversationId, messageId, expedited),
+                    SyncWork.pushInbox(owner, conversationId, messageId, expedited, envelope),
                 )
 
         suspend fun cancel(owner: UserId) {
