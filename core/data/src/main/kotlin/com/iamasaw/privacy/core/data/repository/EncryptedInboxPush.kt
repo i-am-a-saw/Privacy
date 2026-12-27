@@ -9,4 +9,3 @@ class EncryptedInboxPush(
     val createdAt: String,
     val envelope: ByteArray,
 )
-

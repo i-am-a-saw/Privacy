@@ -27,7 +27,7 @@ internal fun parseIncomingPush(data: Map<String, String>): IncomingPush? {
         IncomingPush(
             ConversationId(conversationId),
             MessageId(messageId),
-            PushEnvelope.parse(data["envelope"], data["createdAt"])
+            PushEnvelope.parse(data["envelope"], data["createdAt"]),
         )
     } else {
         null
