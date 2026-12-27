@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { timingSafeEqual } from "node:crypto";
 
 export interface MessageRow {
@@ -69,30 +70,31 @@ const PUSH_DATA_BUDGET = 4_000;
 const MAX_ENVELOPE_HEX_LENGTH = 6_000;
 const hexBytes = /^(?:[0-9a-f]{2})+$/i;
 
+/** Includes the stored A1 envelope when the serialized data fits the FCM budget. */
 function pushData(message: MessageRow): Record<string, string> {
-    const routing = {
-        type: "message_created",
-        conversationId: message.conversationId,
-        messageId: message.id,
-    };
+  const routing = {
+    type: "message_created",
+    conversationId: message.conversation_id,
+    messageId: message.id,
+  };
 
-    if (message.cipher_suite !== "a1-v1" || !message.payload.startsWith("\\x")) {
-        return routing;
-    }
+  if (message.cipher_suite !== "a1-v1" || !message.payload.startsWith("\\x")) {
+    return routing;
+  }
 
-    const hex = message.payload.slice(2);
-    if (hex.length > MAX_ENVELOPE_HEX_LENGTH || !hexBytes.text(hex)) {
-        return routing;
-    }
+  const hex = message.payload.slice(2);
+  if (hex.length > MAX_ENVELOPE_HEX_LENGTH || !hexBytes.test(hex)) {
+    return routing;
+  }
 
-    const encrypted = {
-        ...routing,
-        envelope: Buffer.from(hex, "hex").toString("base64"),
-        createdAt: message.createdAt,
-    };
+  const encrypted = {
+    ...routing,
+    envelope: Buffer.from(hex, "hex").toString("base64"),
+    createdAt: message.created_at,
+  };
 
-    const size = new TextEncoder().encode(JSON.stringify(encrypted)).byteLength;
-    return size <= PUSH_DAGA_BUDGET ? encrypted : routing;
+  const size = new TextEncoder().encode(JSON.stringify(encrypted)).byteLength;
+  return size <= PUSH_DATA_BUDGET ? encrypted : routing;
 }
 
 export function createHandler(deps: Dependencies) {
