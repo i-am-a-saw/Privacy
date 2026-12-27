@@ -2,6 +2,7 @@ package com.iamasaw.privacy.sync
 
 import androidx.paging.PagingData
 import com.iamasaw.privacy.core.common.result.AppResult
+import com.iamasaw.privacy.core.data.repository.EncryptedInboxPush
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
 import com.iamasaw.privacy.core.model.ConversationId
@@ -30,6 +31,8 @@ internal class WorkerFixtures {
     var syncResult: AppResult<Unit> = AppResult.Success(Unit)
     var syncCalls = 0
     var beforeSyncReturns: suspend () -> Unit = {}
+    var pushResult: AppResult<Boolean> = AppResult.Success(false)
+    val encryptedPushes = mutableListOf<Pair<UserId, EncryptedInboxPush>>()
 
     val notificationCalls = mutableListOf<NotificationCall>()
     val notification =
@@ -94,6 +97,15 @@ internal class WorkerFixtures {
                 syncCalls++
                 beforeSyncReturns()
                 return syncResult
+            }
+
+            /** Records the owner's local delivery attempt and returns the configured result. */
+            override suspend fun acceptEncryptedPush(
+                owner: UserId,
+                push: EncryptedInboxPush,
+            ): AppResult<Boolean> {
+                encryptedPushes += owner to push
+                return pushResult
             }
         }
 }
