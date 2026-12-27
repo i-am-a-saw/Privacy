@@ -62,12 +62,14 @@ internal class MessagePayloadMapper
         }
 
         /**
-         * Decodes [message] for [owner] and verifies A1 messages against the conversation's [peer].
+         * Decodes [message] for [owner] and checks its A1 envelope against [peer].
+         * A supplied [cachedSigningKey] allows verification without refreshing the peer pin.
          */
         suspend fun incoming(
             message: MessageDto,
             owner: UserId,
             peer: UserId,
+            cachedSigningKey: ByteArray? = null,
         ): MessageEntity {
             val cipher = incomingCipher(message.cipherSuite)
 
@@ -76,11 +78,10 @@ internal class MessagePayloadMapper
                     if (message.senderId != peer.value) {
                         throw MessageRejectedException(UndecryptableReason.ADDRESS_MISMATCH)
                     }
-                    val key = requirePeerKey(owner, peer)
 
                     DecryptContext(
                         address = MessageAddress(peer.value, owner.value, message.conversationId, message.id),
-                        senderSigningKey = key.signingKey,
+                        senderSigningKey = cachedSigningKey ?: requirePeerKey(owner, peer).signingKey,
                     )
                 } else {
                     null

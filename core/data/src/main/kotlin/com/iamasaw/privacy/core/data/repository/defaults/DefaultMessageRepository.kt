@@ -9,6 +9,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.crypto.cipher.MessageRejectedException
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.mapper.mergeExisting
 import com.iamasaw.privacy.core.data.mapper.nextOutgoingMicros
@@ -18,6 +19,7 @@ import com.iamasaw.privacy.core.data.mapper.toEpochMicros
 import com.iamasaw.privacy.core.data.mapper.toInstantFromMicros
 import com.iamasaw.privacy.core.data.mapper.toMessage
 import com.iamasaw.privacy.core.data.repository.CurrentChatUser
+import com.iamasaw.privacy.core.data.repository.EncryptedInboxPush
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.OutboxScheduler
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
@@ -238,22 +240,7 @@ class DefaultMessageRepository
                             currentUser.check(owner)
 
                             decoded.forEach { incoming ->
-                                val existing = messages.getById(incoming.id)
-                                val rejected = incoming.undecryptableReason != null
-                                if (rejected && existing != null) return@forEach
-
-                                messages.upsert(incoming.mergeExisting(existing))
-                                val hadReadableCopy = existing != null && existing.undecryptableReason == null
-
-                                if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
-                                    incomingReceipts.insertIfAbsent(
-                                        IncomingReceiptStateEntity(
-                                            ownerId = owner.value,
-                                            messageId = incoming.id,
-                                            requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
-                                        ),
-                                    )
-                                }
+                                cacheInboxRow(owner, incoming, messages.getById(incoming.id))
                             }
 
                             cursors.upsert(
@@ -271,6 +258,52 @@ class DefaultMessageRepository
                                 id = last.id,
                             )
                     } while (page.size == PAGE_SIZE)
+                }
+            }
+
+        /** Saves a verified push and its delivery receipt without moving the inbox cursor. */
+        override suspend fun acceptEncryptedPush(
+            owner: UserId,
+            push: EncryptedInboxPush,
+        ): AppResult<Boolean> =
+            runCatchingApp {
+                database.chatTransaction {
+                    currentUser.check(owner)
+
+                    val chat = conversationDao.getById(push.conversationId.value)
+                        ?: return@chatTransaction false
+                    val peer = UserId(chat.peerUserId)
+                    val pin = database.peerKeyDao().find(owner.value, peer.value)
+                        ?: return@chatTransaction false
+
+                    if (peer == owner || pin.status == PeerKeyStatus.CHANGED ||
+                        pin.algorithm != IDENTITY_KEY_ALGORITHM
+                    ) {
+                        return@chatTransaction false
+                    }
+
+                    val dto = MessageDto(
+                        id = push.messageId.value,
+                        conversationId = chat.id,
+                        senderId = peer.value,
+                        payload = push.envelope,
+                        cipherSuite = CipherSuite.A1_V1.value,
+                        createdAt = push.createdAt,
+                    )
+                    val incoming = payloads.incoming(dto, owner, peer, pin.signingKey)
+                    currentUser.check(owner)
+
+                    val existing = messages.getById(incoming.id)
+                    if (existing != null &&
+                        (existing.conversationId != incoming.conversationId || existing.senderId != incoming.senderId)
+                    ) {
+                        return@chatTransaction false
+                    }
+
+                    if (existing == null || existing.undecryptableReason != null) {
+                        cacheInboxRow(owner, incoming, existing)
+                    }
+                    true
                 }
             }
 
@@ -398,6 +431,29 @@ class DefaultMessageRepository
                     payloads.undecryptable(message, failure.reason)
                 }
             }
+
+        /** Saves an inbox row and queues delivery when a readable incoming copy first appears. */
+        private suspend fun cacheInboxRow(
+            owner: UserId,
+            incoming: MessageEntity,
+            existing: MessageEntity?,
+        ) {
+            val rejected = incoming.undecryptableReason != null
+            if (rejected && existing != null) return
+
+            messages.upsert(incoming.mergeExisting(existing))
+            val hadReadableCopy = existing != null && existing.undecryptableReason == null
+
+            if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
+                incomingReceipts.insertIfAbsent(
+                    IncomingReceiptStateEntity(
+                        ownerId = owner.value,
+                        messageId = incoming.id,
+                        requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
+                    ),
+                )
+            }
+        }
 
         /** Holds the page size used by local history and inbox sync. */
         private companion object {
