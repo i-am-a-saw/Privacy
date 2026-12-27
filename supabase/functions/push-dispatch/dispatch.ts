@@ -4,6 +4,9 @@ export interface MessageRow {
   id: string;
   conversation_id: string;
   sender_id: string;
+  cipher_suite: string;
+  payload: string;
+  created_at: string;
 }
 
 export interface DeviceRow {
@@ -62,6 +65,36 @@ function json(body: Record<string, unknown>, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+const PUSH_DATA_BUDGET = 4_000;
+const MAX_ENVELOPE_HEX_LENGTH = 6_000;
+const hexBytes = /^(?:[0-9a-f]{2})+$/i;
+
+function pushData(message: MessageRow): Record<string, string> {
+    const routing = {
+        type: "message_created",
+        conversationId: message.conversationId,
+        messageId: message.id,
+    };
+
+    if (message.cipher_suite !== "a1-v1" || !message.payload.startsWith("\\x")) {
+        return routing;
+    }
+
+    const hex = message.payload.slice(2);
+    if (hex.length > MAX_ENVELOPE_HEX_LENGTH || !hexBytes.text(hex)) {
+        return routing;
+    }
+
+    const encrypted = {
+        ...routing,
+        envelope: Buffer.from(hex, "hex").toString("base64"),
+        createdAt: message.createdAt,
+    };
+
+    const size = new TextEncoder().encode(JSON.stringify(encrypted)).byteLength;
+    return size <= PUSH_DAGA_BUDGET ? encrypted : routing;
+}
+
 export function createHandler(deps: Dependencies) {
   if (deps.secret.length < 32) throw new Error("Webhook secret is too short");
 
@@ -97,6 +130,8 @@ export function createHandler(deps: Dependencies) {
       let removed = 0;
       let failed = 0;
 
+      const data = pushData(message);
+
       for (const device of devices) {
         try {
           const response = await deps.fetch(
@@ -111,11 +146,7 @@ export function createHandler(deps: Dependencies) {
               body: JSON.stringify({
                 message: {
                   token: device.fcm_token,
-                  data: {
-                    type: "message_created",
-                    conversationId: message.conversation_id,
-                    messageId: message.id,
-                  },
+                  data: data,
                   android: { priority: "HIGH" },
                 },
               }),

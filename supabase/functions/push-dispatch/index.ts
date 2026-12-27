@@ -30,7 +30,7 @@ const client = createClient(required("SUPABASE_URL"), required("SUPABASE_SERVICE
 const store: PushStore = {
   async message(id) {
     const { data, error } = await client.from("messages")
-      .select("id,conversation_id,sender_id").eq("id", id).maybeSingle();
+      .select("id,conversation_id,sender_id,cipher_suite,payload,created_at").eq("id", id).maybeSingle();
     if (error) throw new Error("Message lookup failed");
     return data;
   },
