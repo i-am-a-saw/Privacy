@@ -4,6 +4,8 @@
 
 Accepted, 2026-12-08
 
+The Phase A payload format is recorded in [ADR-010](010-encrypted-push.md).
+
 ## Context
 
 FCM wakes the application when a recipient is offline.

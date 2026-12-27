@@ -24,6 +24,40 @@ class IncomingPushTest {
         )
     }
 
+    /** Keeps the envelope and normalizes the server timestamp for the inbox worker. */
+    @Test
+    fun acceptsOptionalEncryptedEnvelope() {
+        val push =
+            checkNotNull(
+                parseIncomingPush(
+                    payload + mapOf("envelope" to "AQID", "createdAt" to "2026-12-25T12:00:00+00:00"),
+                ),
+            )
+        val envelope = checkNotNull(push.envelope)
+        assertEquals(ConversationId(conversationId), push.conversationId)
+        assertEquals(MessageId(messageId), push.messageId)
+        assertEquals("AQID", envelope.encoded)
+        assertEquals("2026-12-25T12:00:00Z", envelope.createdAt)
+    }
+
+    /** Preserves routing when an optional field is missing, invalid or too large. */
+    @Test
+    fun invalidEnvelopeFieldsLeaveRoutingIntact() {
+        val timestamp = "2026-12-25T12:00:00Z"
+        val invalidFields =
+            listOf(
+                mapOf("envelope" to "AQID"),
+                mapOf("envelope" to "a?b?", "createdAt" to timestamp),
+                mapOf("envelope" to "AQID", "createdAt" to "yesterday"),
+                mapOf("envelope" to "A".repeat(4_001), "createdAt" to timestamp),
+            )
+        val expected = IncomingPush(ConversationId(conversationId), MessageId(messageId))
+
+        invalidFields.forEach { fields ->
+            assertEquals(expected, parseIncomingPush(payload + fields))
+        }
+    }
+
     @Test
     fun unrelatedPushTypeIsIgnored() {
         assertNull(parseIncomingPush(payload + ("type" to "message_read")))

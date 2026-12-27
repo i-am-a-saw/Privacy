@@ -5,6 +5,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.Message
 import com.iamasaw.privacy.core.model.MessageId
+import com.iamasaw.privacy.core.model.UserId
 import kotlinx.coroutines.flow.Flow
 
 /** Exposes paged chat history and manages outgoing sends, inbox sync, and local unread state. */
@@ -32,4 +33,13 @@ interface MessageRepository {
 
     /** Clears the local unread flags for messages in [conversationId]. */
     suspend fun markConversationRead(conversationId: ConversationId): AppResult<Unit>
+
+    /**
+     * Verifies and saves [push] using [owner]'s cached chat and peer pin.
+     * Returns false when local information is insufficient and inbox sync is needed.
+     */
+    suspend fun acceptEncryptedPush(
+        owner: UserId,
+        push: EncryptedInboxPush,
+    ): AppResult<Boolean>
 }

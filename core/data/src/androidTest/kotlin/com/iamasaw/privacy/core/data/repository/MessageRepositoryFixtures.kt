@@ -67,7 +67,7 @@ internal class MessageRepositoryFixture(
 }
 
 /** Creates a mapper with stand-in A1 payloads and pins for database-backed tests. */
-internal fun testMessagePayloadMapper(): MessagePayloadMapper {
+internal fun testMessagePayloadMapper(onPeerKeyRefresh: (UserId, UserId) -> Unit = { _, _ -> }): MessagePayloadMapper {
     val cipher =
         object : MessageCipher {
             override val suite: CipherSuite = CipherSuite.A1_V1
@@ -109,15 +109,21 @@ internal fun testMessagePayloadMapper(): MessagePayloadMapper {
             override suspend fun refreshPeerKey(
                 ownerId: UserId,
                 peerId: UserId,
-            ): AppResult<PeerKeyResult> =
-                AppResult.Success(
+            ): AppResult<PeerKeyResult> {
+                onPeerKeyRefresh(ownerId, peerId)
+                return AppResult.Success(
                     PeerKeyResult.Available(peerId.value, IDENTITY_KEY_ALGORITHM, byteArrayOf(), byteArrayOf(), null),
                 )
+            }
         }
     return MessagePayloadMapper(MessageBodyCodec(), CipherRegistry(listOf(NoOpCipher(), cipher)), keys)
 }
 
-internal suspend fun withMessageRepository(block: suspend (MessageRepositoryFixture) -> Unit) {
+/** Opens a Room-backed repository with an optional observer for fake key refreshes. */
+internal suspend fun withMessageRepository(
+    onPeerKeyRefresh: (UserId, UserId) -> Unit = { _, _ -> },
+    block: suspend (MessageRepositoryFixture) -> Unit,
+) {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     val database =
         Room
@@ -140,7 +146,7 @@ internal suspend fun withMessageRepository(block: suspend (MessageRepositoryFixt
                     scheduled += owner to conversationId
                 }
             }
-        val mapper = testMessagePayloadMapper()
+        val mapper = testMessagePayloadMapper(onPeerKeyRefresh)
         val repository =
             DefaultMessageRepository(
                 database,

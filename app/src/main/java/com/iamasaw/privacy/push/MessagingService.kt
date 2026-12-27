@@ -5,6 +5,7 @@ import com.google.firebase.messaging.RemoteMessage
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.sync.push.PushDeviceState
+import com.iamasaw.privacy.sync.push.PushEnvelope
 import com.iamasaw.privacy.sync.work.WorkSyncScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
@@ -13,6 +14,7 @@ import javax.inject.Inject
 internal data class IncomingPush(
     val conversationId: ConversationId,
     val messageId: MessageId,
+    val envelope: PushEnvelope? = null,
 )
 
 internal fun parseIncomingPush(data: Map<String, String>): IncomingPush? {
@@ -25,6 +27,7 @@ internal fun parseIncomingPush(data: Map<String, String>): IncomingPush? {
         IncomingPush(
             ConversationId(conversationId),
             MessageId(messageId),
+            PushEnvelope.parse(data["envelope"], data["createdAt"]),
         )
     } else {
         null
@@ -65,6 +68,7 @@ class MessagingService : FirebaseMessagingService() {
             push.conversationId,
             push.messageId,
             message.priority == RemoteMessage.PRIORITY_HIGH,
+            envelope = push.envelope,
         )
     }
 }

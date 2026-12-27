@@ -9,6 +9,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.common.time.Clock
 import com.iamasaw.privacy.core.crypto.cipher.CipherSuite
 import com.iamasaw.privacy.core.crypto.cipher.MessageRejectedException
+import com.iamasaw.privacy.core.crypto.keys.identity.IDENTITY_KEY_ALGORITHM
 import com.iamasaw.privacy.core.data.mapper.MessagePayloadMapper
 import com.iamasaw.privacy.core.data.mapper.mergeExisting
 import com.iamasaw.privacy.core.data.mapper.nextOutgoingMicros
@@ -18,6 +19,7 @@ import com.iamasaw.privacy.core.data.mapper.toEpochMicros
 import com.iamasaw.privacy.core.data.mapper.toInstantFromMicros
 import com.iamasaw.privacy.core.data.mapper.toMessage
 import com.iamasaw.privacy.core.data.repository.CurrentChatUser
+import com.iamasaw.privacy.core.data.repository.EncryptedInboxPush
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.OutboxScheduler
 import com.iamasaw.privacy.core.data.repository.SendPendingResult
@@ -65,7 +67,6 @@ class DefaultMessageRepository
         private val messages = database.messageDao()
         private val conversationDao = database.conversationDao()
         private val cursors = database.syncCursorDao()
-        private val incomingReceipts = database.incomingReceiptStateDao()
         private val inboxMutex = Mutex()
 
         /** Loads [conversationId]'s history through Room paging and maps rows to [Message] values. */
@@ -158,7 +159,7 @@ class DefaultMessageRepository
 
                     val response =
                         try {
-                            val peer = requireConversationPeer(row.conversationId)
+                            val peer = database.requireConversationPeer(row.conversationId)
                             val request = payloads.outgoing(row, peer)
                             currentUser.check(owner)
                             remote.insert(request)
@@ -238,22 +239,7 @@ class DefaultMessageRepository
                             currentUser.check(owner)
 
                             decoded.forEach { incoming ->
-                                val existing = messages.getById(incoming.id)
-                                val rejected = incoming.undecryptableReason != null
-                                if (rejected && existing != null) return@forEach
-
-                                messages.upsert(incoming.mergeExisting(existing))
-                                val hadReadableCopy = existing != null && existing.undecryptableReason == null
-
-                                if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
-                                    incomingReceipts.insertIfAbsent(
-                                        IncomingReceiptStateEntity(
-                                            ownerId = owner.value,
-                                            messageId = incoming.id,
-                                            requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
-                                        ),
-                                    )
-                                }
+                                database.cacheInboxRow(owner, incoming, messages.getById(incoming.id))
                             }
 
                             cursors.upsert(
@@ -274,6 +260,55 @@ class DefaultMessageRepository
                 }
             }
 
+        /** Saves a verified push and its delivery receipt without moving the inbox cursor. */
+        override suspend fun acceptEncryptedPush(
+            owner: UserId,
+            push: EncryptedInboxPush,
+        ): AppResult<Boolean> =
+            runCatchingApp {
+                database.chatTransaction {
+                    currentUser.check(owner)
+
+                    val chat =
+                        conversationDao.getById(push.conversationId.value)
+                            ?: return@chatTransaction false
+                    val peer = UserId(chat.peerUserId)
+                    val pin =
+                        database.peerKeyDao().find(owner.value, peer.value)
+                            ?: return@chatTransaction false
+
+                    if (peer == owner || pin.status == PeerKeyStatus.CHANGED ||
+                        pin.algorithm != IDENTITY_KEY_ALGORITHM
+                    ) {
+                        return@chatTransaction false
+                    }
+
+                    val dto =
+                        MessageDto(
+                            id = push.messageId.value,
+                            conversationId = chat.id,
+                            senderId = peer.value,
+                            payload = push.envelope,
+                            cipherSuite = CipherSuite.A1_V1.value,
+                            createdAt = push.createdAt,
+                        )
+                    val incoming = payloads.incoming(dto, owner, peer, pin.signingKey)
+                    currentUser.check(owner)
+
+                    val existing = messages.getById(incoming.id)
+                    if (existing != null &&
+                        (existing.conversationId != incoming.conversationId || existing.senderId != incoming.senderId)
+                    ) {
+                        return@chatTransaction false
+                    }
+
+                    if (existing == null || existing.undecryptableReason != null) {
+                        database.cacheInboxRow(owner, incoming, existing)
+                    }
+                    true
+                }
+            }
+
         /** Fetches and upserts server conversations for [owner] after checking that the session is still current. */
         private suspend fun refreshConversations(owner: UserId) {
             val rows =
@@ -287,18 +322,6 @@ class DefaultMessageRepository
                     conversationDao.upsert(it)
                 }
             }
-        }
-
-        /**
-         * Finds the expected peer in the saved direct conversation.
-         */
-        private suspend fun requireConversationPeer(conversationId: String): UserId {
-            val conversation =
-                checkNotNull(conversationDao.getById(conversationId)) {
-                    "Missing conversation"
-                }
-
-            return UserId(conversation.peerUserId)
         }
 
         /** Moves a failed [messageId] in [conversationId] back to pending and requests an outbox run. */
@@ -391,7 +414,7 @@ class DefaultMessageRepository
             if (message.senderId == owner.value && message.cipherSuite == CipherSuite.A1_V1.value) {
                 messages.getById(message.id)?.let { local -> payloads.acknowledge(local, message) }
             } else {
-                val peer = requireConversationPeer(message.conversationId)
+                val peer = database.requireConversationPeer(message.conversationId)
                 try {
                     payloads.incoming(message, owner, peer)
                 } catch (failure: MessageRejectedException) {
@@ -404,6 +427,39 @@ class DefaultMessageRepository
             const val PAGE_SIZE = 100
         }
     }
+
+/** Finds the expected peer in the saved direct conversation. */
+private suspend fun MessengerDatabase.requireConversationPeer(conversationId: String): UserId {
+    val conversation =
+        checkNotNull(conversationDao().getById(conversationId)) {
+            "Missing conversation"
+        }
+
+    return UserId(conversation.peerUserId)
+}
+
+/** Saves an inbox row and queues delivery when a readable incoming copy first appears. */
+private suspend fun MessengerDatabase.cacheInboxRow(
+    owner: UserId,
+    incoming: MessageEntity,
+    existing: MessageEntity?,
+) {
+    val rejected = incoming.undecryptableReason != null
+    if (rejected && existing != null) return
+
+    messageDao().upsert(incoming.mergeExisting(existing))
+    val hadReadableCopy = existing != null && existing.undecryptableReason == null
+
+    if (!rejected && !hadReadableCopy && incoming.senderId != owner.value) {
+        incomingReceiptStateDao().insertIfAbsent(
+            IncomingReceiptStateEntity(
+                ownerId = owner.value,
+                messageId = incoming.id,
+                requestedLevel = IncomingReceiptStateEntity.DELIVERED_LEVEL,
+            ),
+        )
+    }
+}
 
 /**
  * Checks the cached conversation and rejects queue changes for a blocked peer.

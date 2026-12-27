@@ -7,6 +7,7 @@ import com.iamasaw.privacy.core.common.result.AppResult
 import com.iamasaw.privacy.core.data.repository.AuthRepository
 import com.iamasaw.privacy.core.data.repository.ChatPresenceRepository
 import com.iamasaw.privacy.core.data.repository.ConversationRepository
+import com.iamasaw.privacy.core.data.repository.EncryptedInboxPush
 import com.iamasaw.privacy.core.data.repository.KeyRepository
 import com.iamasaw.privacy.core.data.repository.MessageRepository
 import com.iamasaw.privacy.core.data.repository.PeerKeyResult
@@ -341,6 +342,12 @@ private object FakeReceiptRepository : ReceiptRepository {
 }
 
 private class FakeMessages : MessageRepository {
+    /** Declines push delivery, which is outside the chat ViewModel's responsibility. */
+    override suspend fun acceptEncryptedPush(
+        owner: UserId,
+        push: EncryptedInboxPush,
+    ): AppResult<Boolean> = AppResult.Success(false)
+
     val observed = mutableListOf<ConversationId>()
     val enqueued = mutableListOf<Pair<ConversationId, String>>()
     val retried = mutableListOf<Pair<ConversationId, MessageId>>()

@@ -22,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -150,6 +151,78 @@ class SyncWorkerTest {
             assertTrue(fixtures.notificationCalls.isEmpty())
         }
 
+    /** Uses persisted ciphertext before fetching and notifies the saved message. */
+    @Test
+    fun acceptedEncryptedPushSkipsNetworkSync() =
+        runBlocking {
+            val fixtures = WorkerFixtures()
+            fixtures.pushResult = AppResult.Success(true)
+            fixtures.syncResult = AppResult.Failure(AppError.NoNetwork)
+
+            assertEquals(
+                ListenableWorker.Result.success(),
+                inbox(fixtures, pushInput(envelope = "AQID")).doWork(),
+            )
+            val (owner, push) = fixtures.encryptedPushes.single()
+            assertEquals(UserId("alice"), owner)
+            assertEquals(ConversationId("chat"), push.conversationId)
+            assertEquals(MessageId("incoming"), push.messageId)
+            assertEquals("2026-12-25T12:00:00Z", push.createdAt)
+            assertArrayEquals(byteArrayOf(1, 2, 3), push.envelope)
+            assertEquals(0, fixtures.syncCalls)
+            assertEquals(
+                WorkerFixtures.NotificationCall(owner, push.conversationId, push.messageId),
+                fixtures.notificationCalls.single(),
+            )
+        }
+
+    /** Falls back to catch-up when the local repository declines the envelope. */
+    @Test
+    fun declinedEncryptedPushNotifiesAfterCatchUp() =
+        runBlocking {
+            val fixtures = WorkerFixtures()
+
+            assertEquals(
+                ListenableWorker.Result.success(),
+                inbox(fixtures, pushInput(envelope = "AQID")).doWork(),
+            )
+            assertEquals(1, fixtures.encryptedPushes.size)
+            assertEquals(1, fixtures.syncCalls)
+            assertEquals(MessageId("incoming"), fixtures.notificationCalls.single().messageId)
+        }
+
+    /** Retries when both local delivery and network catch-up fail. */
+    @Test
+    fun rejectedEncryptedPushRetriesWhenCatchUpFails() =
+        runBlocking {
+            val fixtures = WorkerFixtures()
+            fixtures.pushResult = AppResult.Failure(AppError.Unknown())
+            fixtures.syncResult = AppResult.Failure(AppError.NoNetwork)
+
+            assertEquals(
+                ListenableWorker.Result.retry(),
+                inbox(fixtures, pushInput(envelope = "AQID")).doWork(),
+            )
+            assertEquals(1, fixtures.encryptedPushes.size)
+            assertEquals(1, fixtures.syncCalls)
+            assertTrue(fixtures.notificationCalls.isEmpty())
+        }
+
+    /** Uses routing IDs for catch-up when the stored envelope cannot be decoded. */
+    @Test
+    fun malformedEnvelopeFallsBackToCatchUp() =
+        runBlocking {
+            val fixtures = WorkerFixtures()
+
+            assertEquals(
+                ListenableWorker.Result.success(),
+                inbox(fixtures, pushInput(envelope = "AAAAA")).doWork(),
+            )
+            assertTrue(fixtures.encryptedPushes.isEmpty())
+            assertEquals(1, fixtures.syncCalls)
+            assertEquals(MessageId("incoming"), fixtures.notificationCalls.single().messageId)
+        }
+
     @Test
     fun pushInboxForAnotherAccountSkipsSyncAndNotification() =
         runBlocking {
@@ -157,8 +230,9 @@ class SyncWorkerTest {
 
             assertEquals(
                 ListenableWorker.Result.success(),
-                inbox(fixtures, pushInput(owner = "bob")).doWork(),
+                inbox(fixtures, pushInput(owner = "bob", envelope = "AQID")).doWork(),
             )
+            assertTrue(fixtures.encryptedPushes.isEmpty())
             assertEquals(0, fixtures.syncCalls)
             assertTrue(fixtures.notificationCalls.isEmpty())
         }
@@ -185,12 +259,17 @@ class SyncWorkerTest {
             .setWorkerFactory(factory(fixtures))
             .build()
 
-    private fun pushInput(owner: String = "alice"): Data =
+    private fun pushInput(
+        owner: String = "alice",
+        envelope: String? = null,
+    ): Data =
         workDataOf(
             SyncWork.OWNER to owner,
             SyncWork.CONVERSATION to "chat",
             SyncWork.MESSAGE to "incoming",
             SyncWork.NOTIFY to true,
+            SyncWork.ENVELOPE to envelope,
+            SyncWork.CREATED_AT to envelope?.let { "2026-12-25T12:00:00Z" },
         )
 
     private fun factory(fixtures: WorkerFixtures): WorkerFactory =

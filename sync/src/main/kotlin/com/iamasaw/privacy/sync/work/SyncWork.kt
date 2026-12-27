@@ -11,6 +11,7 @@ import androidx.work.workDataOf
 import com.iamasaw.privacy.core.model.ConversationId
 import com.iamasaw.privacy.core.model.MessageId
 import com.iamasaw.privacy.core.model.UserId
+import com.iamasaw.privacy.sync.push.PushEnvelope
 import java.util.concurrent.TimeUnit
 
 object SyncWork {
@@ -19,6 +20,8 @@ object SyncWork {
     const val REGISTER_DEVICE_NAME = "register-device"
     const val NOTIFY = "notify"
     const val MESSAGE = "message"
+    const val ENVELOPE = "envelope"
+    const val CREATED_AT = "created_at"
 
     private const val BACKOFF_SECONDS = 10L
 
@@ -82,6 +85,7 @@ object SyncWork {
         conversationId: ConversationId,
         messageId: MessageId,
         expedited: Boolean,
+        envelope: PushEnvelope? = null,
     ): OneTimeWorkRequest {
         val request =
             OneTimeWorkRequestBuilder<InboxSyncWorker>()
@@ -91,6 +95,8 @@ object SyncWork {
                         CONVERSATION to conversationId.value,
                         MESSAGE to messageId.value,
                         NOTIFY to true,
+                        ENVELOPE to envelope?.encoded,
+                        CREATED_AT to envelope?.createdAt,
                     ),
                 ).setConstraints(connected())
                 .setBackoffCriteria(
