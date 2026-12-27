@@ -12,6 +12,9 @@ const message: MessageRow = {
   id: "90000000-0000-4000-8000-000000000001",
   conversation_id: "90000000-0000-4000-8000-000000000002",
   sender_id: "90000000-0000-4000-8000-000000000003",
+  cipher_suite: "none-v0",
+  payload: "\\x010203",
+  created_at: "2026-12-25T12:00:00Z",
 };
 const device: DeviceRow = { id: "device-1", fcm_token: "token-1" };
 const event = {
@@ -176,6 +179,58 @@ Deno.test("sends high-priority data containing only stored message IDs", async (
   assert.deepEqual(await response.json(), { sent: 1, removed: 0, failed: 0 });
   assert.equal(f.store.removed.length, 0);
 });
+
+Deno.test("forwards the stored A1 envelope and server timestamp", async () => {
+  const f = fixture();
+  f.store.row = { ...message, cipher_suite: "a1-v1" };
+
+  const response = await createHandler(f.deps)(request());
+
+  assert.equal(response.status, 200);
+  const { data } = JSON.parse(String(f.calls[0].init.body)).message;
+  assert.deepEqual(data, {
+    type: "message_created",
+    conversationId: message.conversation_id,
+    messageId: message.id,
+    envelope: "AQID",
+    createdAt: message.created_at,
+  });
+});
+
+Deno.test("forwards an encrypted payload just below the JSON budget", async () => {
+  const f = fixture();
+  f.store.row = {
+    ...message,
+    cipher_suite: "a1-v1",
+    payload: "\\x" + "ab".repeat(2_862),
+  };
+
+  assert.equal((await createHandler(f.deps)(request())).status, 200);
+  const { data } = JSON.parse(String(f.calls[0].init.body)).message;
+  assert.equal(data.envelope.length, 3_816);
+  assert.equal(new TextEncoder().encode(JSON.stringify(data)).byteLength, 3_998);
+});
+
+for (
+  const [name, payload] of [
+    ["Base64 and metadata exceed the budget", "\\x" + "ab".repeat(2_863)],
+    ["raw bytes exceed the encoding limit", "\\x" + "ab".repeat(3_100)],
+    ["bytea contains invalid hex", "\\x0z"],
+  ] as const
+) {
+  Deno.test("sends routing only when " + name, async () => {
+    const f = fixture();
+    f.store.row = { ...message, cipher_suite: "a1-v1", payload };
+
+    assert.equal((await createHandler(f.deps)(request())).status, 200);
+    const { data } = JSON.parse(String(f.calls[0].init.body)).message;
+    assert.deepEqual(data, {
+      type: "message_created",
+      conversationId: message.conversation_id,
+      messageId: message.id,
+    });
+  });
+}
 
 Deno.test("removes exactly the old row and token after UNREGISTERED", async () => {
   const f = fixture(404, fcmError("UNREGISTERED"));
