@@ -28,7 +28,7 @@ A modular Android messenger built with Kotlin and Jetpack Compose.
 
 ## Project status
 
-**Milestone 4 — End-to-end encryption, phase A (in progress)**
+**Milestone 4 — End-to-end encryption, phase A (complete)**
 
 New direct text messages use signed, encrypted `a1-v1` envelopes. Older `none-v0` messages remain readable during Phase A. Room stores local chat history as plaintext, and Supabase still sees delivery metadata. **Educational and unaudited.** [Threat model](docs/security/thread-model.md)
 
@@ -40,7 +40,7 @@ New direct text messages use signed, encrypted `a1-v1` envelopes. Older `none-v0
 - Open **Safety number** from a chat to compare digits or scan the peer’s QR code. A changed peer key pauses sending. Accepting the replacement clears the previous verification status.
 - Offline sending with ordered retries and Realtime catch-up after reconnecting.
 - Per-chat Online and typing indicators. Open **Privacy** from the chat list to control what you share and whether new notifications show previews.
-- Grouped Android notifications that open the matching chat. FCM carries only routing data. The app fetches messages from Supabase before posting a notification and hides previews by default.
+- Grouped Android notifications open the matching chat. With the chat and peer key cached, a small encrypted push can notify without a Supabase fetch. Larger messages use inbox sync. Previews are hidden by default.
 - Sign-out clears the local database, account preferences, and saved session.
 
 Supabase installs the [server retention job](docs/adr/007-message-retention.md) paused by default.
@@ -222,6 +222,8 @@ Architecture decisions:
 - [ADR-006 — Push payloads](docs/adr/006-push-payloads.md)
 - [ADR-007 — Server message retention](docs/adr/007-message-retention.md)
 - [ADR-008 — Privacy settings](docs/adr/008-privacy-settings.md)
+- [ADR-009 — Peer key changes](docs/adr/009-peer-key-changes.md)
+- [ADR-010 — Encrypted push](docs/adr/010-encrypted-push.md)
 
 ## Author
 
