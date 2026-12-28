@@ -20,17 +20,13 @@ class MainActivity : ComponentActivity() {
     private val appViewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
         val viewModel = appViewModel
 
         if (savedInstanceState == null) {
             handleNotificationIntent(intent)
-        }
-
-        splashScreen.setKeepOnScreenCondition {
-            viewModel.shouldKeepSplashScreen()
         }
 
         enableEdgeToEdge()

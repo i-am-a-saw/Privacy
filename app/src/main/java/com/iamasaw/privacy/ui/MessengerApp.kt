@@ -4,12 +4,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -54,7 +61,21 @@ fun MessengerApp(
     },
     homeContent: (@Composable (onNavigate: (AppNavKey) -> Unit) -> Unit)? = null,
 ) {
-    Surface(modifier = Modifier.fillMaxSize()) {
+    var hasShownDestination by rememberSaveable { mutableStateOf(false) }
+    val showStartupSplash =
+        !hasShownDestination && appState == AppState.Loading && startupError == null
+
+    val background =
+        if (showStartupSplash) {
+            colorResource(R.color.splash_background)
+        } else {
+            MaterialTheme.colorScheme.surface
+        }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = background,
+    ) {
         Box(
             modifier =
                 Modifier
@@ -70,7 +91,11 @@ fun MessengerApp(
                 }
             if (destination == null) {
                 if (startupError == null) {
-                    LoadingIndicator(Modifier.fillMaxSize())
+                    if (showStartupSplash) {
+                        StartupSplash()
+                    } else {
+                        LoadingIndicator(Modifier.fillMaxSize())
+                    }
                 } else {
                     ErrorState(
                         message =
@@ -89,6 +114,9 @@ fun MessengerApp(
                     )
                 }
             } else {
+                if (!hasShownDestination) {
+                    SideEffect { hasShownDestination = true }
+                }
                 key(destination) {
                     GateNavHost(
                         startDestination = destination,

@@ -14,4 +14,14 @@
     <string name="notification_permission_message">Get notified when a new message arrives while Privacy is in the background. You can change this later in Android settings.</string>
     <string name="notification_permission_continue">Continue</string>
     <string name="notification_permission_later">Not now</string>
+
+    <string-array name="startup_labels">
+        <item>Starting the session…</item>
+        <item>Encrypting your keys…</item>
+        <item>Wrapping your identity…</item>
+        <item>Loading your privacy…</item>
+        <item>Hiding the data…</item>
+    </string-array>
+
+    <string name="startup_developer_credit">Developed by i_am_a_saw</string>
 </resources>

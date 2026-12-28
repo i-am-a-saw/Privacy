@@ -77,9 +77,7 @@ class AppViewModel
             }
         }
 
-        fun shouldKeepSplashScreen(): Boolean = appState.value == AppState.Loading && startupError.value == null
-
-        private suspend fun updateGate(input: GateInput) {
+    private suspend fun updateGate(input: GateInput) {
             mutableStartupError.value = null
             mutableAppState.value = AppState.Loading
 
