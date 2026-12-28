@@ -114,9 +114,7 @@ fun MessengerApp(
                     )
                 }
             } else {
-                if (!hasShownDestination) {
-                    SideEffect { hasShownDestination = true }
-                }
+                SideEffect { hasShownDestination = true }
                 key(destination) {
                     GateNavHost(
                         startDestination = destination,

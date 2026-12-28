@@ -1,5 +1,7 @@
 package com.iamasaw.privacy.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +28,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iamasaw.privacy.R
 import kotlinx.coroutines.delay
 
 private const val LABEL_INTERVAL_MILLIS = 1_200L
+private const val LABEL_FADE_MILLIS = 500
 
 @Composable
 internal fun StartupSplash(modifier: Modifier = Modifier) {
@@ -95,9 +99,17 @@ private fun RotatingStartupLabel() {
         }
     }
 
-    Text(
-        text = currentLabel,
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    Crossfade(
+        targetState = currentLabel,
+        animationSpec = tween(durationMillis = LABEL_FADE_MILLIS),
+        label = "Startup label",
+    ) { label ->
+        Text(
+            text = label,
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
 }

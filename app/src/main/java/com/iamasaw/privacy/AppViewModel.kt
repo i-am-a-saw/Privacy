@@ -77,7 +77,7 @@ class AppViewModel
             }
         }
 
-    private suspend fun updateGate(input: GateInput) {
+        private suspend fun updateGate(input: GateInput) {
             mutableStartupError.value = null
             mutableAppState.value = AppState.Loading
 
