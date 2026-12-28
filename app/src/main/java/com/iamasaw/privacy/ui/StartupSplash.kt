@@ -48,7 +48,7 @@ internal fun StartupSplash(modifier: Modifier = Modifier) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    modifier = Modifier.size(112.dp).clip(RoundedCornerShape(28.dp))
+                    modifier = Modifier.size(112.dp).clip(RoundedCornerShape(28.dp)),
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_launcher_background),
