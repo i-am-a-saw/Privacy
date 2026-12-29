@@ -15,4 +15,25 @@ sealed interface MessageContent {
     data class Undecryptable(
         val reason: UndecryptableReason,
     ) : MessageContent
+
+    /**
+     * An image message backed by [attachment]
+     */
+    data class Image(
+        val attachment: Attachment,
+    ) : MessageContent
+
+    /**
+     * A file message backed by [attachment]
+     */
+    data class File(
+        val attachment: Attachment,
+    ) : MessageContent
+
+    /**
+     * A voice note backed by [attachment]
+     */
+    data class Voice(
+        val attachment: Attachment,
+    ) : MessageContent
 }
