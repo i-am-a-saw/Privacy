@@ -10,4 +10,7 @@
     <string name="chat_status_failed">Failed</string>
     <string name="chat_message_unsupported">This message format isn’t supported.</string>
     <string name="chat_message_undecryptable">Could not decrypt this message.</string>
+    <string name="chat_message_image">Photo</string>
+    <string name="chat_message_file">File</string>
+    <string name="chat_message_voice">Voice message</string>
 </resources>
