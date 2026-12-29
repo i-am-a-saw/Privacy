@@ -7,7 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iamasaw.privacy.core.designsystem.theme.MessengerTheme
 import com.iamasaw.privacy.core.notifications.NotificationTap
@@ -15,47 +18,69 @@ import com.iamasaw.privacy.ui.MessengerApp
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 
+private const val PENDING_NOTIFICATION_ID = "pending_startup_notification_id"
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val appViewModel: AppViewModel by viewModels()
+    private var gateViewModel by mutableStateOf<AppViewModel?>(null)
+    private var pendingNotificationConversationId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        val viewModel = appViewModel
-
+        pendingNotificationConversationId = savedInstanceState?.getString(PENDING_NOTIFICATION_ID)
         if (savedInstanceState == null) {
             handleNotificationIntent(intent)
-        }
-
-        splashScreen.setKeepOnScreenCondition {
-            viewModel.shouldKeepSplashScreen()
         }
 
         enableEdgeToEdge()
 
         setContent {
-            val appState by viewModel.appState.collectAsStateWithLifecycle()
-            val startUpError by viewModel.startupError.collectAsStateWithLifecycle()
-            val notificationConversationId by viewModel.notificationConversationId.collectAsStateWithLifecycle()
+            val viewModel = gateViewModel
+            val appState = viewModel?.appState?.collectAsStateWithLifecycle()?.value ?: AppState.Loading
+            val startupError = viewModel?.startupError?.collectAsStateWithLifecycle()?.value
+            val notificationConversationId =
+                viewModel?.notificationConversationId?.collectAsStateWithLifecycle()?.value
 
             MessengerTheme {
                 MessengerApp(
                     appState = appState,
-                    startupError = startUpError,
-                    onRetry = viewModel::refreshProfile,
+                    startupError = startupError,
+                    onRetry = { viewModel?.refreshProfile() },
                     notificationConversationId = notificationConversationId,
-                    consumeNotificationBackStack = viewModel::consumeNotificationBackStack,
+                    consumeNotificationBackStack = { viewModel?.consumeNotificationBackStack(it) },
                 )
             }
         }
+
+        window.decorView.doOnPreDraw { decorView ->
+            decorView.post {
+                if (!isFinishing && !isDestroyed) {
+                    attachGateViewModel()
+                }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_NOTIFICATION_ID, pendingNotificationConversationId)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleNotificationIntent(intent)
+    }
+
+    /** Starts the app gate after the launch UI has had a chance to draw. */
+    private fun attachGateViewModel() {
+        val viewModel = appViewModel
+        pendingNotificationConversationId?.let(viewModel::requestNotificationChat)
+        pendingNotificationConversationId = null
+        gateViewModel = viewModel
     }
 
     private fun handleNotificationIntent(intent: Intent) {
@@ -69,7 +94,12 @@ class MainActivity : ComponentActivity() {
             }.getOrNull()
 
         if (id != null && rawId.equals(id, ignoreCase = true)) {
-            appViewModel.requestNotificationChat(id)
+            val viewModel = gateViewModel
+            if (viewModel == null) {
+                pendingNotificationConversationId = id
+            } else {
+                viewModel.requestNotificationChat(id)
+            }
         }
     }
 }

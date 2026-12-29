@@ -17,6 +17,32 @@ class AuthGateTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun readyReplacesTheStartupSplash() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val startupCredit = context.getString(R.string.startup_developer_credit)
+        val homeTitle = context.getString(R.string.gate_home_title)
+        val state = mutableStateOf<AppState>(AppState.Loading)
+
+        composeRule.setContent {
+            MessengerTheme {
+                MessengerApp(
+                    appState = state.value,
+                    startupError = null,
+                    onRetry = {},
+                    homeContent = { _ -> Text(stringResource(R.string.gate_home_title)) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(startupCredit).assertIsDisplayed()
+        composeRule.runOnIdle {
+            state.value = AppState.Ready
+        }
+        composeRule.onNodeWithText(homeTitle).assertIsDisplayed()
+        composeRule.onNodeWithText(startupCredit).assertDoesNotExist()
+    }
+
+    @Test
     fun signingOutReplacesHomeWithSignIn() {
         val context =
             InstrumentationRegistry.getInstrumentation().targetContext

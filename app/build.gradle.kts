@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":sync"))
 
+    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

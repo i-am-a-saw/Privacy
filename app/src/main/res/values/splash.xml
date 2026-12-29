@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_background">#FFFFFF</color>
-    <style name="Theme.Privacy.Starting" parent="Theme.SplashScreen">
+    <dimen name="startup_logo_size">112dp</dimen>
+    <dimen name="startup_logo_canvas_size">288dp</dimen>
+    <style name="Base.Theme.Privacy.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/startup_window_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.Privacy</item>
     </style>
+    <style name="Theme.Privacy.Starting" parent="Base.Theme.Privacy.Starting" />
 </resources>

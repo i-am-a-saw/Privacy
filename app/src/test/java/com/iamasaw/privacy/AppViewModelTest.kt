@@ -108,7 +108,6 @@ class AppViewModelTest {
 
             assertEquals(AppState.Loading, viewModel.appState.value)
             assertEquals(AppError.NoNetwork, viewModel.startupError.value)
-            assertFalse(viewModel.shouldKeepSplashScreen())
 
             viewModel.refreshProfile()
             advanceUntilIdle()
@@ -300,7 +299,6 @@ class AppViewModelTest {
 
             assertEquals(AppError.NoNetwork, viewModel.startupError.value)
             assertEquals(AppState.Loading, viewModel.appState.value)
-            assertFalse(viewModel.shouldKeepSplashScreen())
 
             profileRepository.profileResult = AppResult.Success(null)
             viewModel.refreshProfile()
@@ -389,7 +387,6 @@ class AppViewModelTest {
 
             assertEquals(AppState.SignedOut, viewModel.appState.value)
             assertNull(viewModel.startupError.value)
-            assertFalse(viewModel.shouldKeepSplashScreen())
         }
 
     @Test
