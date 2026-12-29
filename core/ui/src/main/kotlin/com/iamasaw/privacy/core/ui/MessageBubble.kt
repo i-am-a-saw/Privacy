@@ -52,6 +52,18 @@ fun MessageBubble(
                     },
                 )
             }
+
+            is MessageContent.File -> {
+                stringResource(R.string.chat_message_file)
+            }
+
+            is MessageContent.Image -> {
+                stringResource(R.string.chat_message_image)
+            }
+
+            is MessageContent.Voice -> {
+                stringResource(R.string.chat_message_voice)
+            }
         }
     val colors = MaterialTheme.colorScheme
     val background = if (isOutgoing) colors.primaryContainer else colors.surfaceContainerHigh
