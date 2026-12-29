@@ -30,7 +30,7 @@ object Migration5to6 : Migration(MESSAGE_FAILURE_SCHEMA_VERSION, ATTACHMENT_SCHE
                 PRIMARY KEY (message_id),
                 FOREIGN KEY (message_id) REFERENCES messages (id) ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }
