@@ -76,6 +76,11 @@ fun MessengerApp(
         modifier = Modifier.fillMaxSize(),
         color = background,
     ) {
+        if (showStartupSplash) {
+            StartupSplash()
+            return@Surface
+        }
+
         Box(
             modifier =
                 Modifier
@@ -91,11 +96,7 @@ fun MessengerApp(
                 }
             if (destination == null) {
                 if (startupError == null) {
-                    if (showStartupSplash) {
-                        StartupSplash()
-                    } else {
-                        LoadingIndicator(Modifier.fillMaxSize())
-                    }
+                    LoadingIndicator(Modifier.fillMaxSize())
                 } else {
                     ErrorState(
                         message =
