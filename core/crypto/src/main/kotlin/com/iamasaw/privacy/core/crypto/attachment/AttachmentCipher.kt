@@ -38,11 +38,12 @@ class AttachmentCipher
             val context = associatedData(messageId)
             val keyset = KeysetHandle.generateNew(parameters, configuration)
             val cipher = keyset.getPrimitive(configuration, StreamingAead::class.java)
-            val fileKey = TinkProtoKeysetFormat.serializeKeyset(
-                keyset,
-                InsecureSecretKeyAccess.get(),
-                configuration
-            )
+            val fileKey =
+                TinkProtoKeysetFormat.serializeKeyset(
+                    keyset,
+                    InsecureSecretKeyAccess.get(),
+                    configuration,
+                )
 
             var published = false
             try {
@@ -106,7 +107,7 @@ class AttachmentCipher
          */
         private fun requireDistinctPaths(
             source: Path,
-            destination: Path
+            destination: Path,
         ) {
             require(source.toAbsolutePath().normalize() != destination.toAbsolutePath().normalize()) {
                 "Attachment source and destination must differ"
