@@ -84,6 +84,7 @@ jobs:
             :sync:connectedLocalDebugAndroidTest
             :core:ui:connectedDebugAndroidTest
             :core:notifications:connectedDebugAndroidTest
+            :core:media:connectedDebugAndroidTest
             --max-workers=2
             --console=plain
 
@@ -98,6 +99,7 @@ jobs:
             sync/build/reports/androidTests
             core/ui/build/reports/androidTests
             core/notifications/build/reports/androidTests
+            core/media/build/reports/androidTests
 
   database-rls-tests:
     name: PostgreSQL RLS tests
